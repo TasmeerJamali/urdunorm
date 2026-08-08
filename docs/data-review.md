@@ -3,6 +3,20 @@
 For a native Urdu speaker reviewing the rule files. You do not need to read any
 Python.
 
+**The easiest way to do this is the review page**, which lists all 171 items with
+a Correct / Wrong / Not sure button on each and copies your answers out as text
+at the end:
+
+    https://claude.ai/code/artifact/bb660f9a-bf8b-47a9-97ad-835da5f70d01
+
+It is also a plain file at `docs/review.html` that opens in any browser with no
+install and no network. Regenerate it from the current rule files with:
+
+    python scripts/build_review_page.py --out docs/review.html
+
+The rest of this document is the same material for anyone who would rather edit
+the TSVs directly.
+
 Three files, all under `src/urdunorm/data/`, all tab-separated:
 
 | File | What it decides |

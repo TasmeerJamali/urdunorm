@@ -1,0 +1,528 @@
+<title>urdunorm rule review</title>
+<style>
+  /* Light palette on bare :root, so the un-stamped "system" state resolves. */
+  :root {
+    --paper: #f6f5f2;
+    --card: #ffffff;
+    --ink: #16181c;
+    --ink-soft: #565b64;
+    --ink-faint: #878d97;
+    --rule: #e0ded8;
+    --rule-strong: #c9c6be;
+    --accent: #38566b;          /* slate blue, the colour Urdu is printed in */
+    --accent-soft: #e6ecf0;
+    --keep: #3f6b52;
+    --keep-soft: #e3ede7;
+    --wrong: #9c4a3c;
+    --wrong-soft: #f4e6e3;
+    --unsure: #8a6a2a;
+    --unsure-soft: #f3ece0;
+    --focus: #38566b;
+    --shadow: 0 1px 2px rgba(22, 24, 28, .05), 0 4px 14px rgba(22, 24, 28, .05);
+    --urdu: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Alvi Nastaleeq",
+            "Noto Naskh Arabic", "Scheherazade New", "Segoe UI", serif;
+    --ui: ui-sans-serif, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #131519;
+      --card: #1b1e24;
+      --ink: #e9e7e2;
+      --ink-soft: #a3a8b2;
+      --ink-faint: #767c86;
+      --rule: #2a2e36;
+      --rule-strong: #3a3f49;
+      --accent: #8fb3c9;
+      --accent-soft: #22303a;
+      --keep: #7fb695;
+      --keep-soft: #1e2c24;
+      --wrong: #d99182;
+      --wrong-soft: #32211e;
+      --unsure: #d4b26c;
+      --unsure-soft: #2e2718;
+      --focus: #8fb3c9;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 14px rgba(0, 0, 0, .25);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #131519;
+    --card: #1b1e24;
+    --ink: #e9e7e2;
+    --ink-soft: #a3a8b2;
+    --ink-faint: #767c86;
+    --rule: #2a2e36;
+    --rule-strong: #3a3f49;
+    --accent: #8fb3c9;
+    --accent-soft: #22303a;
+    --keep: #7fb695;
+    --keep-soft: #1e2c24;
+    --wrong: #d99182;
+    --wrong-soft: #32211e;
+    --unsure: #d4b26c;
+    --unsure-soft: #2e2718;
+    --focus: #8fb3c9;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 14px rgba(0, 0, 0, .25);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--ui);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 60rem; margin: 0 auto; padding: 0 1.25rem 6rem; }
+
+  /* ---- masthead ---- */
+  header.masthead { padding: 3rem 0 1.75rem; border-bottom: 1px solid var(--rule); }
+  .eyebrow {
+    font-size: .75rem; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--accent); font-weight: 600; margin: 0 0 .6rem;
+  }
+  h1 { font-size: clamp(1.75rem, 4vw, 2.4rem); line-height: 1.15; margin: 0 0 .75rem; text-wrap: balance; font-weight: 650; letter-spacing: -.015em; }
+  .lede { font-size: 1.05rem; color: var(--ink-soft); max-width: 60ch; margin: 0 0 1.25rem; }
+  .lede strong { color: var(--ink); font-weight: 600; }
+
+  details.how { margin-top: 1rem; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); }
+  details.how > summary {
+    cursor: pointer; padding: .8rem 1rem; font-weight: 600; font-size: .95rem;
+    list-style: none; display: flex; align-items: center; gap: .5rem;
+  }
+  details.how > summary::-webkit-details-marker { display: none; }
+  details.how > summary::before { content: "▸"; color: var(--accent); font-size: .8em; }
+  details.how[open] > summary::before { content: "▾"; }
+  details.how .body { padding: 0 1rem 1rem; color: var(--ink-soft); font-size: .95rem; }
+  details.how ul { margin: .5rem 0; padding-inline-start: 1.2rem; }
+  details.how li { margin: .35rem 0; }
+  kbd {
+    font-family: var(--mono); font-size: .8em; padding: .1em .4em;
+    border: 1px solid var(--rule-strong); border-bottom-width: 2px;
+    border-radius: 4px; background: var(--paper); color: var(--ink);
+  }
+
+  /* ---- sticky status bar ---- */
+  .statusbar {
+    position: sticky; top: 0; z-index: 20;
+    background: color-mix(in srgb, var(--paper) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--rule);
+    margin-top: 1.5rem;
+  }
+  .statusbar .inner {
+    max-width: 60rem; margin: 0 auto; padding: .7rem 1.25rem;
+    display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  }
+  .meter { flex: 1 1 12rem; min-width: 10rem; }
+  .meter .track { height: 6px; border-radius: 999px; background: var(--rule); overflow: hidden; }
+  .meter .fill { height: 100%; width: 0%; background: var(--accent); transition: width .2s ease; }
+  .meter .label { font-size: .8rem; color: var(--ink-soft); margin-top: .3rem; font-variant-numeric: tabular-nums; }
+  button {
+    font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer;
+    border-radius: 8px; border: 1px solid var(--rule-strong);
+    background: var(--card); color: var(--ink); padding: .45rem .85rem;
+    transition: background .12s ease, border-color .12s ease;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+  :root[data-theme="dark"] button.primary, :root:not([data-theme="light"]) button.primary { color: #131519; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) button.primary { color: #ffffff; } }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  /* ---- sections ---- */
+  section { margin-top: 3rem; }
+  .sec-head { display: flex; align-items: baseline; gap: .75rem; flex-wrap: wrap; border-bottom: 2px solid var(--ink); padding-bottom: .5rem; }
+  .sec-head h2 { font-size: 1.3rem; margin: 0; font-weight: 650; letter-spacing: -.01em; }
+  .sec-head .count { font-size: .8rem; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+  .sec-intro { color: var(--ink-soft); font-size: .95rem; margin: .9rem 0 1.5rem; max-width: 64ch; }
+
+  /* ---- rule card ---- */
+  .card {
+    background: var(--card); border: 1px solid var(--rule); border-radius: 12px;
+    padding: 1rem 1.1rem; margin-bottom: .9rem; box-shadow: var(--shadow);
+    border-inline-start: 3px solid var(--rule-strong);
+  }
+  .card[data-verdict="keep"]   { border-inline-start-color: var(--keep); }
+  .card[data-verdict="wrong"]  { border-inline-start-color: var(--wrong); }
+  .card[data-verdict="unsure"] { border-inline-start-color: var(--unsure); }
+
+  .card-top { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; flex-wrap: wrap; }
+  .tag {
+    font-size: .68rem; letter-spacing: .09em; text-transform: uppercase; font-weight: 700;
+    color: var(--accent); background: var(--accent-soft); padding: .18em .55em; border-radius: 4px;
+  }
+  .evidence { font-size: .8rem; color: var(--ink-faint); }
+
+  /* The two spellings, side by side. No arrow: an arrow in a bidi context is
+     ambiguous, and these are the two things being compared, not a direction. */
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin: .9rem 0 .3rem; }
+  @media (max-width: 34rem) { .pair { grid-template-columns: 1fr; } }
+  .cell { border: 1px solid var(--rule); border-radius: 9px; padding: .6rem .8rem; background: var(--paper); }
+  .cell .cap { font-size: .68rem; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-faint); font-weight: 700; }
+  .ur {
+    font-family: var(--urdu); direction: rtl; text-align: right;
+    font-size: 1.85rem; line-height: 2.1; margin-top: .15rem; word-break: break-word;
+  }
+  .cell.is-canonical { border-color: var(--accent); background: var(--accent-soft); }
+
+  details.cp { margin-top: .5rem; }
+  details.cp summary { cursor: pointer; font-size: .78rem; color: var(--ink-faint); }
+  details.cp .cp-body { font-family: var(--mono); font-size: .72rem; color: var(--ink-soft); margin-top: .4rem; line-height: 1.7; word-break: break-word; }
+  details.cp .cp-body div { margin-bottom: .25rem; }
+
+  .verdicts { display: flex; gap: .4rem; margin-top: .85rem; flex-wrap: wrap; }
+  .verdicts button { flex: 0 0 auto; }
+  .verdicts button[aria-pressed="true"][data-v="keep"]   { background: var(--keep-soft); border-color: var(--keep); color: var(--keep); }
+  .verdicts button[aria-pressed="true"][data-v="wrong"]  { background: var(--wrong-soft); border-color: var(--wrong); color: var(--wrong); }
+  .verdicts button[aria-pressed="true"][data-v="unsure"] { background: var(--unsure-soft); border-color: var(--unsure); color: var(--unsure); }
+
+  textarea, input[type="text"] {
+    font: inherit; font-size: .875rem; width: 100%; margin-top: .6rem;
+    padding: .5rem .65rem; border-radius: 8px; border: 1px solid var(--rule-strong);
+    background: var(--paper); color: var(--ink); resize: vertical;
+  }
+  textarea::placeholder, input::placeholder { color: var(--ink-faint); }
+  .urdu-input { font-family: var(--urdu); direction: rtl; text-align: right; font-size: 1.3rem; line-height: 2; }
+
+  /* ---- number grid ---- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .5rem; }
+  .num {
+    border: 1px solid var(--rule); border-radius: 9px; background: var(--card);
+    padding: .45rem .6rem; cursor: pointer; text-align: start;
+    display: flex; flex-direction: column; gap: .1rem; width: 100%;
+    font-weight: 400;
+  }
+  .num:hover { border-color: var(--accent); }
+  .num .n { font-size: .72rem; color: var(--ink-faint); font-variant-numeric: tabular-nums; font-weight: 700; }
+  .num .w { font-family: var(--urdu); direction: rtl; text-align: right; font-size: 1.35rem; line-height: 1.9; color: var(--ink); }
+  .num[data-verdict="wrong"] { background: var(--wrong-soft); border-color: var(--wrong); }
+  .num[data-verdict="unsure"] { background: var(--unsure-soft); border-color: var(--unsure); }
+  .fixrow { grid-column: 1 / -1; }
+  .fixrow .card { margin-bottom: .4rem; }
+
+  /* ---- export ---- */
+  .export { margin-top: 3rem; border: 1px solid var(--rule); border-radius: 12px; background: var(--card); padding: 1.25rem; box-shadow: var(--shadow); }
+  .export h2 { margin: 0 0 .5rem; font-size: 1.15rem; }
+  .export p { color: var(--ink-soft); font-size: .93rem; margin: 0 0 .9rem; max-width: 62ch; }
+  .export .row { display: flex; gap: .5rem; flex-wrap: wrap; }
+  #out { font-family: var(--mono); font-size: .75rem; min-height: 9rem; margin-top: .9rem; white-space: pre; overflow-x: auto; }
+  .toast {
+    position: fixed; inset-block-end: 1.25rem; inset-inline-start: 50%; transform: translateX(-50%) translateY(1rem);
+    background: var(--ink); color: var(--paper); padding: .55rem 1rem; border-radius: 8px;
+    font-size: .875rem; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 50;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); color: var(--ink-faint); font-size: .85rem; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="masthead">
+    <p class="eyebrow">urdunorm · rule review</p>
+    <h1>Please check our Urdu spelling rules</h1>
+    <p class="lede">
+      We are building a text normalizer for Urdu speech recognition. It decides
+      which spellings of the same word should count as the same word. Every rule
+      below changes how accuracy is measured, so <strong>a wrong rule quietly makes
+      the results wrong</strong> without breaking anything.
+    </p>
+    <p class="lede">
+      None of this has been checked by a native speaker yet. That is what we are
+      asking you for.
+    </p>
+
+    <details class="how">
+      <summary>How to do this</summary>
+      <div class="body">
+        <ul>
+          <li>Go through each item and mark it <strong>Correct</strong>, <strong>Wrong</strong>, or <strong>Not sure</strong>.</li>
+          <li><strong>Deleting a rule is always safe.</strong> Keeping a wrong one is not. If you are unsure, say so rather than guessing.</li>
+          <li>Anything you skip we treat as unreviewed, so skipping is fine too.</li>
+          <li>Keyboard: <kbd>1</kbd> correct, <kbd>2</kbd> wrong, <kbd>3</kbd> not sure, on whichever card you last touched.</li>
+          <li>Your answers save in this browser as you go. Closing the tab will not lose them.</li>
+          <li>When you are finished, press <strong>Copy results</strong> at the bottom and send us the text.</li>
+        </ul>
+        <p>
+          If two spellings look identical on your screen, open
+          <em>Show characters</em> on that card. Urdu has several pairs that look
+          the same in most fonts and are different letters, and that is exactly
+          what we are trying to get right.
+        </p>
+      </div>
+    </details>
+  </header>
+</div>
+
+<div class="statusbar">
+  <div class="inner">
+    <div class="meter">
+      <div class="track"><div class="fill" id="fill"></div></div>
+      <div class="label" id="progress">0 of 0 reviewed</div>
+    </div>
+    <button id="copy" class="primary">Copy results</button>
+    <button id="reset">Start over</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <section>
+    <div class="sec-head"><h2>1. Spelling rules</h2><span class="count" id="c-merges"></span></div>
+    <p class="sec-intro">
+      Each rule says: wherever we see the spelling on the left, treat it as the
+      spelling on the right. Two questions for each one. Do people really write
+      the left-hand spelling? And is the right-hand spelling the correct modern
+      one? If the two mean different things in any sentence, the rule is wrong.
+    </p>
+    <div id="merges"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>2. Numbers, 0 to 99</h2><span class="count" id="c-units"></span></div>
+    <p class="sec-intro">
+      Used to write digits out in words. <strong>Assume every one is correct
+      unless you say otherwise</strong>, so just click the ones that are wrong and
+      type the correction. We are least confident about 50 to 99. Two we would
+      especially like ruled on: is 6 written
+      <span class="ur" style="font-size:1.2rem; display:inline">چھ</span> or
+      <span class="ur" style="font-size:1.2rem; display:inline">چھے</span>, and is
+      26 <span class="ur" style="font-size:1.2rem; display:inline">چھبیس</span>?
+    </p>
+    <div class="grid" id="units"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>3. Large-number words</h2><span class="count" id="c-scales"></span></div>
+    <p class="sec-intro">
+      The multipliers. The thing to confirm is that the system is the South Asian
+      one, so lakh is one hundred thousand and crore is ten million.
+    </p>
+    <div class="grid" id="scales"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>4. Rules we did not dare use</h2><span class="count" id="c-cands"></span></div>
+    <p class="sec-intro">
+      These are switched off. Each one is either a spelling that collides with a
+      real unrelated word, or a pair where we could not tell which spelling is
+      standard. Mark a rule <strong>Correct</strong> only if you are confident it
+      is safe to turn on.
+    </p>
+    <div id="cands"></div>
+  </section>
+
+  <div class="export">
+    <h2>Send us your answers</h2>
+    <p>
+      Press the button, then paste into an email or a message. Nothing is uploaded
+      from this page; it stays in your browser until you copy it out.
+    </p>
+    <div class="row">
+      <button id="copy2" class="primary">Copy results</button>
+      <button id="download">Download as a file</button>
+      <button id="show">Show the text</button>
+    </div>
+    <textarea id="out" hidden readonly aria-label="Review results"></textarea>
+  </div>
+
+  <footer>
+    Generated from the rule files in <code>urdunorm</code>. Reviewing all of it
+    takes most people under an hour. Partial answers are genuinely useful, so
+    please send whatever you get through.
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const DATA = {"merges":[{"id":"merge:حالاں کہ","variant":"حالاں کہ","canonical":"حالانکہ","category":"conjunction","note":"95.5% joined, ں to ن at join","variant_cp":"U+062D ARABIC LETTER HAH · U+0627 ARABIC LETTER ALEF · U+0644 ARABIC LETTER LAM · U+0627 ARABIC LETTER ALEF · U+06BA ARABIC LETTER NOON GHUNNA · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+06C1 ARABIC LETTER HEH GOAL","canonical_cp":"U+062D ARABIC LETTER HAH · U+0627 ARABIC LETTER ALEF · U+0644 ARABIC LETTER LAM · U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+06A9 ARABIC LETTER KEHEH · U+06C1 ARABIC LETTER HEH GOAL"},{"id":"merge:خطر ناک","variant":"خطر ناک","canonical":"خطرناک","category":"compound","note":"29 spaced vs 1,144 joined","variant_cp":"U+062E ARABIC LETTER KHAH · U+0637 ARABIC LETTER TAH · U+0631 ARABIC LETTER REH · U+0020 SPACE · U+0646 ARABIC LETTER NOON · U+0627 ARABIC LETTER ALEF · U+06A9 ARABIC LETTER KEHEH","canonical_cp":"U+062E ARABIC LETTER KHAH · U+0637 ARABIC LETTER TAH · U+0631 ARABIC LETTER REH · U+0646 ARABIC LETTER NOON · U+0627 ARABIC LETTER ALEF · U+06A9 ARABIC LETTER KEHEH"},{"id":"merge:چناں چہ","variant":"چناں چہ","canonical":"چنانچہ","category":"conjunction","note":"97.7% joined, ں to ن at join","variant_cp":"U+0686 ARABIC LETTER TCHEH · U+0646 ARABIC LETTER NOON · U+0627 ARABIC LETTER ALEF · U+06BA ARABIC LETTER NOON GHUNNA · U+0020 SPACE · U+0686 ARABIC LETTER TCHEH · U+06C1 ARABIC LETTER HEH GOAL","canonical_cp":"U+0686 ARABIC LETTER TCHEH · U+0646 ARABIC LETTER NOON · U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+0686 ARABIC LETTER TCHEH · U+06C1 ARABIC LETTER HEH GOAL"},{"id":"merge:کیوں کہ","variant":"کیوں کہ","canonical":"کیونکہ","category":"conjunction","note":"91.6% joined, ں to ن at join","variant_cp":"U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH · U+0648 ARABIC LETTER WAW · U+06BA ARABIC LETTER NOON GHUNNA · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+06C1 ARABIC LETTER HEH GOAL","canonical_cp":"U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH · U+0648 ARABIC LETTER WAW · U+0646 ARABIC LETTER NOON · U+06A9 ARABIC LETTER KEHEH · U+06C1 ARABIC LETTER HEH GOAL"},{"id":"merge:کےدوران","variant":"کےدوران","canonical":"کے دوران","category":"compound","note":"","variant_cp":"U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE · U+062F ARABIC LETTER DAL · U+0648 ARABIC LETTER WAW · U+0631 ARABIC LETTER REH · U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON","canonical_cp":"U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE · U+0020 SPACE · U+062F ARABIC LETTER DAL · U+0648 ARABIC LETTER WAW · U+0631 ARABIC LETTER REH · U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON"},{"id":"merge:کےمطابق","variant":"کےمطابق","canonical":"کے مطابق","category":"compound","note":"","variant_cp":"U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE · U+0645 ARABIC LETTER MEEM · U+0637 ARABIC LETTER TAH · U+0627 ARABIC LETTER ALEF · U+0628 ARABIC LETTER BEH · U+0642 ARABIC LETTER QAF","canonical_cp":"U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE · U+0020 SPACE · U+0645 ARABIC LETTER MEEM · U+0637 ARABIC LETTER TAH · U+0627 ARABIC LETTER ALEF · U+0628 ARABIC LETTER BEH · U+0642 ARABIC LETTER QAF"},{"id":"merge:اگر چہ","variant":"اگر چہ","canonical":"اگرچہ","category":"conjunction","note":"98.3% joined","variant_cp":"U+0627 ARABIC LETTER ALEF · U+06AF ARABIC LETTER GAF · U+0631 ARABIC LETTER REH · U+0020 SPACE · U+0686 ARABIC LETTER TCHEH · U+06C1 ARABIC LETTER HEH GOAL","canonical_cp":"U+0627 ARABIC LETTER ALEF · U+06AF ARABIC LETTER GAF · U+0631 ARABIC LETTER REH · U+0686 ARABIC LETTER TCHEH · U+06C1 ARABIC LETTER HEH GOAL"},{"id":"merge:چاہیئے","variant":"چاہیئے","canonical":"چاہیے","category":"yeh-hamza","note":"rarer double-yeh misspelling","variant_cp":"U+0686 ARABIC LETTER TCHEH · U+0627 ARABIC LETTER ALEF · U+06C1 ARABIC LETTER HEH GOAL · U+06CC ARABIC LETTER FARSI YEH · U+0626 ARABIC LETTER YEH WITH HAMZA ABOVE · U+06D2 ARABIC LETTER YEH BARREE","canonical_cp":"U+0686 ARABIC LETTER TCHEH · U+0627 ARABIC LETTER ALEF · U+06C1 ARABIC LETTER HEH GOAL · U+06CC ARABIC LETTER FARSI YEH · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"merge:چوں کہ","variant":"چوں کہ","canonical":"چونکہ","category":"conjunction","note":"95.6% joined, ں to ن at join","variant_cp":"U+0686 ARABIC LETTER TCHEH · U+0648 ARABIC LETTER WAW · U+06BA ARABIC LETTER NOON GHUNNA · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+06C1 ARABIC LETTER HEH GOAL","canonical_cp":"U+0686 ARABIC LETTER TCHEH · U+0648 ARABIC LETTER WAW · U+0646 ARABIC LETTER NOON · U+06A9 ARABIC LETTER KEHEH · U+06C1 ARABIC LETTER HEH GOAL"},{"id":"merge:کےبارے","variant":"کےبارے","canonical":"کے بارے","category":"compound","note":"","variant_cp":"U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE · U+0628 ARABIC LETTER BEH · U+0627 ARABIC LETTER ALEF · U+0631 ARABIC LETTER REH · U+06D2 ARABIC LETTER YEH BARREE","canonical_cp":"U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE · U+0020 SPACE · U+0628 ARABIC LETTER BEH · U+0627 ARABIC LETTER ALEF · U+0631 ARABIC LETTER REH · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"merge:کےخلاف","variant":"کےخلاف","canonical":"کے خلاف","category":"compound","note":"","variant_cp":"U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE · U+062E ARABIC LETTER KHAH · U+0644 ARABIC LETTER LAM · U+0627 ARABIC LETTER ALEF · U+0641 ARABIC LETTER FEH","canonical_cp":"U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE · U+0020 SPACE · U+062E ARABIC LETTER KHAH · U+0644 ARABIC LETTER LAM · U+0627 ARABIC LETTER ALEF · U+0641 ARABIC LETTER FEH"},{"id":"merge:کےساتھ","variant":"کےساتھ","canonical":"کے ساتھ","category":"compound","note":"","variant_cp":"U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE · U+0633 ARABIC LETTER SEEN · U+0627 ARABIC LETTER ALEF · U+062A ARABIC LETTER TEH · U+06BE ARABIC LETTER HEH DOACHASHMEE","canonical_cp":"U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE · U+0020 SPACE · U+0633 ARABIC LETTER SEEN · U+0627 ARABIC LETTER ALEF · U+062A ARABIC LETTER TEH · U+06BE ARABIC LETTER HEH DOACHASHMEE"},{"id":"merge:اسلئے","variant":"اسلئے","canonical":"اس لیے","category":"compound","note":"","variant_cp":"U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+0644 ARABIC LETTER LAM · U+0626 ARABIC LETTER YEH WITH HAMZA ABOVE · U+06D2 ARABIC LETTER YEH BARREE","canonical_cp":"U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+0020 SPACE · U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"merge:اسلیے","variant":"اسلیے","canonical":"اس لیے","category":"compound","note":"","variant_cp":"U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+06D2 ARABIC LETTER YEH BARREE","canonical_cp":"U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+0020 SPACE · U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"merge:بل کہ","variant":"بل کہ","canonical":"بلکہ","category":"conjunction","note":"99.5% joined","variant_cp":"U+0628 ARABIC LETTER BEH · U+0644 ARABIC LETTER LAM · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+06C1 ARABIC LETTER HEH GOAL","canonical_cp":"U+0628 ARABIC LETTER BEH · U+0644 ARABIC LETTER LAM · U+06A9 ARABIC LETTER KEHEH · U+06C1 ARABIC LETTER HEH GOAL"},{"id":"merge:تا کہ","variant":"تا کہ","canonical":"تاکہ","category":"conjunction","note":"97.9% joined","variant_cp":"U+062A ARABIC LETTER TEH · U+0627 ARABIC LETTER ALEF · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+06C1 ARABIC LETTER HEH GOAL","canonical_cp":"U+062A ARABIC LETTER TEH · U+0627 ARABIC LETTER ALEF · U+06A9 ARABIC LETTER KEHEH · U+06C1 ARABIC LETTER HEH GOAL"},{"id":"merge:جب کہ","variant":"جب کہ","canonical":"جبکہ","category":"conjunction","note":"77.9% joined, the weakest of the seven","variant_cp":"U+062C ARABIC LETTER JEEM · U+0628 ARABIC LETTER BEH · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+06C1 ARABIC LETTER HEH GOAL","canonical_cp":"U+062C ARABIC LETTER JEEM · U+0628 ARABIC LETTER BEH · U+06A9 ARABIC LETTER KEHEH · U+06C1 ARABIC LETTER HEH GOAL"},{"id":"merge:دیجئے","variant":"دیجئے","canonical":"دیجیے","category":"yeh-hamza","note":"prescription uniform, usage split","variant_cp":"U+062F ARABIC LETTER DAL · U+06CC ARABIC LETTER FARSI YEH · U+062C ARABIC LETTER JEEM · U+0626 ARABIC LETTER YEH WITH HAMZA ABOVE · U+06D2 ARABIC LETTER YEH BARREE","canonical_cp":"U+062F ARABIC LETTER DAL · U+06CC ARABIC LETTER FARSI YEH · U+062C ARABIC LETTER JEEM · U+06CC ARABIC LETTER FARSI YEH · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"merge:لیجئے","variant":"لیجئے","canonical":"لیجیے","category":"yeh-hamza","note":"prescription uniform, usage split","variant_cp":"U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+062C ARABIC LETTER JEEM · U+0626 ARABIC LETTER YEH WITH HAMZA ABOVE · U+06D2 ARABIC LETTER YEH BARREE","canonical_cp":"U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+062C ARABIC LETTER JEEM · U+06CC ARABIC LETTER FARSI YEH · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"merge:چاہئے","variant":"چاہئے","canonical":"چاہیے","category":"yeh-hamza","note":"CLE lists چاہیے only","variant_cp":"U+0686 ARABIC LETTER TCHEH · U+0627 ARABIC LETTER ALEF · U+06C1 ARABIC LETTER HEH GOAL · U+0626 ARABIC LETTER YEH WITH HAMZA ABOVE · U+06D2 ARABIC LETTER YEH BARREE","canonical_cp":"U+0686 ARABIC LETTER TCHEH · U+0627 ARABIC LETTER ALEF · U+06C1 ARABIC LETTER HEH GOAL · U+06CC ARABIC LETTER FARSI YEH · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"merge:کیجئے","variant":"کیجئے","canonical":"کیجیے","category":"yeh-hamza","note":"prescription uniform, usage split","variant_cp":"U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH · U+062C ARABIC LETTER JEEM · U+0626 ARABIC LETTER YEH WITH HAMZA ABOVE · U+06D2 ARABIC LETTER YEH BARREE","canonical_cp":"U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH · U+062C ARABIC LETTER JEEM · U+06CC ARABIC LETTER FARSI YEH · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"merge:کیلئے","variant":"کیلئے","canonical":"کے لیے","category":"compound","note":"کے لیے 142,549 on ur.wikipedia","variant_cp":"U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH · U+0644 ARABIC LETTER LAM · U+0626 ARABIC LETTER YEH WITH HAMZA ABOVE · U+06D2 ARABIC LETTER YEH BARREE","canonical_cp":"U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE · U+0020 SPACE · U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"merge:کیلیے","variant":"کیلیے","canonical":"کے لیے","category":"compound","note":"","variant_cp":"U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH · U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+06D2 ARABIC LETTER YEH BARREE","canonical_cp":"U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE · U+0020 SPACE · U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"merge:کےبعد","variant":"کےبعد","canonical":"کے بعد","category":"compound","note":"","variant_cp":"U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE · U+0628 ARABIC LETTER BEH · U+0639 ARABIC LETTER AIN · U+062F ARABIC LETTER DAL","canonical_cp":"U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE · U+0020 SPACE · U+0628 ARABIC LETTER BEH · U+0639 ARABIC LETTER AIN · U+062F ARABIC LETTER DAL"},{"id":"merge:کےلئے","variant":"کےلئے","canonical":"کے لیے","category":"compound","note":"","variant_cp":"U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE · U+0644 ARABIC LETTER LAM · U+0626 ARABIC LETTER YEH WITH HAMZA ABOVE · U+06D2 ARABIC LETTER YEH BARREE","canonical_cp":"U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE · U+0020 SPACE · U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"merge:کےلیے","variant":"کےلیے","canonical":"کے لیے","category":"compound","note":"missing space only","variant_cp":"U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE · U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+06D2 ARABIC LETTER YEH BARREE","canonical_cp":"U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE · U+0020 SPACE · U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"merge:اسکا","variant":"اسکا","canonical":"اس کا","category":"postposition","note":"78,698 spaced vs 12 joined","variant_cp":"U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+06A9 ARABIC LETTER KEHEH · U+0627 ARABIC LETTER ALEF","canonical_cp":"U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+0627 ARABIC LETTER ALEF"},{"id":"merge:لئے","variant":"لئے","canonical":"لیے","category":"yeh-hamza","note":"covers کے لئے and اس لئے in one rule","variant_cp":"U+0644 ARABIC LETTER LAM · U+0626 ARABIC LETTER YEH WITH HAMZA ABOVE · U+06D2 ARABIC LETTER YEH BARREE","canonical_cp":"U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+06D2 ARABIC LETTER YEH BARREE"}],"units":[{"id":"unit:0","value":0,"word":"صفر","cp":"U+0635 ARABIC LETTER SAD · U+0641 ARABIC LETTER FEH · U+0631 ARABIC LETTER REH"},{"id":"unit:1","value":1,"word":"ایک","cp":"U+0627 ARABIC LETTER ALEF · U+06CC ARABIC LETTER FARSI YEH · U+06A9 ARABIC LETTER KEHEH"},{"id":"unit:2","value":2,"word":"دو","cp":"U+062F ARABIC LETTER DAL · U+0648 ARABIC LETTER WAW"},{"id":"unit:3","value":3,"word":"تین","cp":"U+062A ARABIC LETTER TEH · U+06CC ARABIC LETTER FARSI YEH · U+0646 ARABIC LETTER NOON"},{"id":"unit:4","value":4,"word":"چار","cp":"U+0686 ARABIC LETTER TCHEH · U+0627 ARABIC LETTER ALEF · U+0631 ARABIC LETTER REH"},{"id":"unit:5","value":5,"word":"پانچ","cp":"U+067E ARABIC LETTER PEH · U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+0686 ARABIC LETTER TCHEH"},{"id":"unit:6","value":6,"word":"چھ","cp":"U+0686 ARABIC LETTER TCHEH · U+06BE ARABIC LETTER HEH DOACHASHMEE"},{"id":"unit:7","value":7,"word":"سات","cp":"U+0633 ARABIC LETTER SEEN · U+0627 ARABIC LETTER ALEF · U+062A ARABIC LETTER TEH"},{"id":"unit:8","value":8,"word":"آٹھ","cp":"U+0622 ARABIC LETTER ALEF WITH MADDA ABOVE · U+0679 ARABIC LETTER TTEH · U+06BE ARABIC LETTER HEH DOACHASHMEE"},{"id":"unit:9","value":9,"word":"نو","cp":"U+0646 ARABIC LETTER NOON · U+0648 ARABIC LETTER WAW"},{"id":"unit:10","value":10,"word":"دس","cp":"U+062F ARABIC LETTER DAL · U+0633 ARABIC LETTER SEEN"},{"id":"unit:11","value":11,"word":"گیارہ","cp":"U+06AF ARABIC LETTER GAF · U+06CC ARABIC LETTER FARSI YEH · U+0627 ARABIC LETTER ALEF · U+0631 ARABIC LETTER REH · U+06C1 ARABIC LETTER HEH GOAL"},{"id":"unit:12","value":12,"word":"بارہ","cp":"U+0628 ARABIC LETTER BEH · U+0627 ARABIC LETTER ALEF · U+0631 ARABIC LETTER REH · U+06C1 ARABIC LETTER HEH GOAL"},{"id":"unit:13","value":13,"word":"تیرہ","cp":"U+062A ARABIC LETTER TEH · U+06CC ARABIC LETTER FARSI YEH · U+0631 ARABIC LETTER REH · U+06C1 ARABIC LETTER HEH GOAL"},{"id":"unit:14","value":14,"word":"چودہ","cp":"U+0686 ARABIC LETTER TCHEH · U+0648 ARABIC LETTER WAW · U+062F ARABIC LETTER DAL · U+06C1 ARABIC LETTER HEH GOAL"},{"id":"unit:15","value":15,"word":"پندرہ","cp":"U+067E ARABIC LETTER PEH · U+0646 ARABIC LETTER NOON · U+062F ARABIC LETTER DAL · U+0631 ARABIC LETTER REH · U+06C1 ARABIC LETTER HEH GOAL"},{"id":"unit:16","value":16,"word":"سولہ","cp":"U+0633 ARABIC LETTER SEEN · U+0648 ARABIC LETTER WAW · U+0644 ARABIC LETTER LAM · U+06C1 ARABIC LETTER HEH GOAL"},{"id":"unit:17","value":17,"word":"سترہ","cp":"U+0633 ARABIC LETTER SEEN · U+062A ARABIC LETTER TEH · U+0631 ARABIC LETTER REH · U+06C1 ARABIC LETTER HEH GOAL"},{"id":"unit:18","value":18,"word":"اٹھارہ","cp":"U+0627 ARABIC LETTER ALEF · U+0679 ARABIC LETTER TTEH · U+06BE ARABIC LETTER HEH DOACHASHMEE · U+0627 ARABIC LETTER ALEF · U+0631 ARABIC LETTER REH · U+06C1 ARABIC LETTER HEH GOAL"},{"id":"unit:19","value":19,"word":"انیس","cp":"U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:20","value":20,"word":"بیس","cp":"U+0628 ARABIC LETTER BEH · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:21","value":21,"word":"اکیس","cp":"U+0627 ARABIC LETTER ALEF · U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:22","value":22,"word":"بائیس","cp":"U+0628 ARABIC LETTER BEH · U+0627 ARABIC LETTER ALEF · U+0626 ARABIC LETTER YEH WITH HAMZA ABOVE · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:23","value":23,"word":"تیئس","cp":"U+062A ARABIC LETTER TEH · U+06CC ARABIC LETTER FARSI YEH · U+0626 ARABIC LETTER YEH WITH HAMZA ABOVE · U+0633 ARABIC LETTER SEEN"},{"id":"unit:24","value":24,"word":"چوبیس","cp":"U+0686 ARABIC LETTER TCHEH · U+0648 ARABIC LETTER WAW · U+0628 ARABIC LETTER BEH · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:25","value":25,"word":"پچیس","cp":"U+067E ARABIC LETTER PEH · U+0686 ARABIC LETTER TCHEH · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:26","value":26,"word":"چھبیس","cp":"U+0686 ARABIC LETTER TCHEH · U+06BE ARABIC LETTER HEH DOACHASHMEE · U+0628 ARABIC LETTER BEH · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:27","value":27,"word":"ستائیس","cp":"U+0633 ARABIC LETTER SEEN · U+062A ARABIC LETTER TEH · U+0627 ARABIC LETTER ALEF · U+0626 ARABIC LETTER YEH WITH HAMZA ABOVE · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:28","value":28,"word":"اٹھائیس","cp":"U+0627 ARABIC LETTER ALEF · U+0679 ARABIC LETTER TTEH · U+06BE ARABIC LETTER HEH DOACHASHMEE · U+0627 ARABIC LETTER ALEF · U+0626 ARABIC LETTER YEH WITH HAMZA ABOVE · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:29","value":29,"word":"انتیس","cp":"U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+062A ARABIC LETTER TEH · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:30","value":30,"word":"تیس","cp":"U+062A ARABIC LETTER TEH · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:31","value":31,"word":"اکتیس","cp":"U+0627 ARABIC LETTER ALEF · U+06A9 ARABIC LETTER KEHEH · U+062A ARABIC LETTER TEH · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:32","value":32,"word":"بتیس","cp":"U+0628 ARABIC LETTER BEH · U+062A ARABIC LETTER TEH · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:33","value":33,"word":"تینتیس","cp":"U+062A ARABIC LETTER TEH · U+06CC ARABIC LETTER FARSI YEH · U+0646 ARABIC LETTER NOON · U+062A ARABIC LETTER TEH · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:34","value":34,"word":"چونتیس","cp":"U+0686 ARABIC LETTER TCHEH · U+0648 ARABIC LETTER WAW · U+0646 ARABIC LETTER NOON · U+062A ARABIC LETTER TEH · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:35","value":35,"word":"پینتیس","cp":"U+067E ARABIC LETTER PEH · U+06CC ARABIC LETTER FARSI YEH · U+0646 ARABIC LETTER NOON · U+062A ARABIC LETTER TEH · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:36","value":36,"word":"چھتیس","cp":"U+0686 ARABIC LETTER TCHEH · U+06BE ARABIC LETTER HEH DOACHASHMEE · U+062A ARABIC LETTER TEH · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:37","value":37,"word":"سینتیس","cp":"U+0633 ARABIC LETTER SEEN · U+06CC ARABIC LETTER FARSI YEH · U+0646 ARABIC LETTER NOON · U+062A ARABIC LETTER TEH · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:38","value":38,"word":"اڑتیس","cp":"U+0627 ARABIC LETTER ALEF · U+0691 ARABIC LETTER RREH · U+062A ARABIC LETTER TEH · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:39","value":39,"word":"انتالیس","cp":"U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+062A ARABIC LETTER TEH · U+0627 ARABIC LETTER ALEF · U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:40","value":40,"word":"چالیس","cp":"U+0686 ARABIC LETTER TCHEH · U+0627 ARABIC LETTER ALEF · U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:41","value":41,"word":"اکتالیس","cp":"U+0627 ARABIC LETTER ALEF · U+06A9 ARABIC LETTER KEHEH · U+062A ARABIC LETTER TEH · U+0627 ARABIC LETTER ALEF · U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:42","value":42,"word":"بیالیس","cp":"U+0628 ARABIC LETTER BEH · U+06CC ARABIC LETTER FARSI YEH · U+0627 ARABIC LETTER ALEF · U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:43","value":43,"word":"تینتالیس","cp":"U+062A ARABIC LETTER TEH · U+06CC ARABIC LETTER FARSI YEH · U+0646 ARABIC LETTER NOON · U+062A ARABIC LETTER TEH · U+0627 ARABIC LETTER ALEF · U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:44","value":44,"word":"چوالیس","cp":"U+0686 ARABIC LETTER TCHEH · U+0648 ARABIC LETTER WAW · U+0627 ARABIC LETTER ALEF · U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:45","value":45,"word":"پینتالیس","cp":"U+067E ARABIC LETTER PEH · U+06CC ARABIC LETTER FARSI YEH · U+0646 ARABIC LETTER NOON · U+062A ARABIC LETTER TEH · U+0627 ARABIC LETTER ALEF · U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:46","value":46,"word":"چھیالیس","cp":"U+0686 ARABIC LETTER TCHEH · U+06BE ARABIC LETTER HEH DOACHASHMEE · U+06CC ARABIC LETTER FARSI YEH · U+0627 ARABIC LETTER ALEF · U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:47","value":47,"word":"سینتالیس","cp":"U+0633 ARABIC LETTER SEEN · U+06CC ARABIC LETTER FARSI YEH · U+0646 ARABIC LETTER NOON · U+062A ARABIC LETTER TEH · U+0627 ARABIC LETTER ALEF · U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:48","value":48,"word":"اڑتالیس","cp":"U+0627 ARABIC LETTER ALEF · U+0691 ARABIC LETTER RREH · U+062A ARABIC LETTER TEH · U+0627 ARABIC LETTER ALEF · U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN"},{"id":"unit:49","value":49,"word":"انچاس","cp":"U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+0686 ARABIC LETTER TCHEH · U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN"},{"id":"unit:50","value":50,"word":"پچاس","cp":"U+067E ARABIC LETTER PEH · U+0686 ARABIC LETTER TCHEH · U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN"},{"id":"unit:51","value":51,"word":"اکاون","cp":"U+0627 ARABIC LETTER ALEF · U+06A9 ARABIC LETTER KEHEH · U+0627 ARABIC LETTER ALEF · U+0648 ARABIC LETTER WAW · U+0646 ARABIC LETTER NOON"},{"id":"unit:52","value":52,"word":"باون","cp":"U+0628 ARABIC LETTER BEH · U+0627 ARABIC LETTER ALEF · U+0648 ARABIC LETTER WAW · U+0646 ARABIC LETTER NOON"},{"id":"unit:53","value":53,"word":"ترپن","cp":"U+062A ARABIC LETTER TEH · U+0631 ARABIC LETTER REH · U+067E ARABIC LETTER PEH · U+0646 ARABIC LETTER NOON"},{"id":"unit:54","value":54,"word":"چون","cp":"U+0686 ARABIC LETTER TCHEH · U+0648 ARABIC LETTER WAW · U+0646 ARABIC LETTER NOON"},{"id":"unit:55","value":55,"word":"پچپن","cp":"U+067E ARABIC LETTER PEH · U+0686 ARABIC LETTER TCHEH · U+067E ARABIC LETTER PEH · U+0646 ARABIC LETTER NOON"},{"id":"unit:56","value":56,"word":"چھپن","cp":"U+0686 ARABIC LETTER TCHEH · U+06BE ARABIC LETTER HEH DOACHASHMEE · U+067E ARABIC LETTER PEH · U+0646 ARABIC LETTER NOON"},{"id":"unit:57","value":57,"word":"ستاون","cp":"U+0633 ARABIC LETTER SEEN · U+062A ARABIC LETTER TEH · U+0627 ARABIC LETTER ALEF · U+0648 ARABIC LETTER WAW · U+0646 ARABIC LETTER NOON"},{"id":"unit:58","value":58,"word":"اٹھاون","cp":"U+0627 ARABIC LETTER ALEF · U+0679 ARABIC LETTER TTEH · U+06BE ARABIC LETTER HEH DOACHASHMEE · U+0627 ARABIC LETTER ALEF · U+0648 ARABIC LETTER WAW · U+0646 ARABIC LETTER NOON"},{"id":"unit:59","value":59,"word":"انسٹھ","cp":"U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+0633 ARABIC LETTER SEEN · U+0679 ARABIC LETTER TTEH · U+06BE ARABIC LETTER HEH DOACHASHMEE"},{"id":"unit:60","value":60,"word":"ساٹھ","cp":"U+0633 ARABIC LETTER SEEN · U+0627 ARABIC LETTER ALEF · U+0679 ARABIC LETTER TTEH · U+06BE ARABIC LETTER HEH DOACHASHMEE"},{"id":"unit:61","value":61,"word":"اکسٹھ","cp":"U+0627 ARABIC LETTER ALEF · U+06A9 ARABIC LETTER KEHEH · U+0633 ARABIC LETTER SEEN · U+0679 ARABIC LETTER TTEH · U+06BE ARABIC LETTER HEH DOACHASHMEE"},{"id":"unit:62","value":62,"word":"باسٹھ","cp":"U+0628 ARABIC LETTER BEH · U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+0679 ARABIC LETTER TTEH · U+06BE ARABIC LETTER HEH DOACHASHMEE"},{"id":"unit:63","value":63,"word":"ترسٹھ","cp":"U+062A ARABIC LETTER TEH · U+0631 ARABIC LETTER REH · U+0633 ARABIC LETTER SEEN · U+0679 ARABIC LETTER TTEH · U+06BE ARABIC LETTER HEH DOACHASHMEE"},{"id":"unit:64","value":64,"word":"چوسٹھ","cp":"U+0686 ARABIC LETTER TCHEH · U+0648 ARABIC LETTER WAW · U+0633 ARABIC LETTER SEEN · U+0679 ARABIC LETTER TTEH · U+06BE ARABIC LETTER HEH DOACHASHMEE"},{"id":"unit:65","value":65,"word":"پینسٹھ","cp":"U+067E ARABIC LETTER PEH · U+06CC ARABIC LETTER FARSI YEH · U+0646 ARABIC LETTER NOON · U+0633 ARABIC LETTER SEEN · U+0679 ARABIC LETTER TTEH · U+06BE ARABIC LETTER HEH DOACHASHMEE"},{"id":"unit:66","value":66,"word":"چھیاسٹھ","cp":"U+0686 ARABIC LETTER TCHEH · U+06BE ARABIC LETTER HEH DOACHASHMEE · U+06CC ARABIC LETTER FARSI YEH · U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+0679 ARABIC LETTER TTEH · U+06BE ARABIC LETTER HEH DOACHASHMEE"},{"id":"unit:67","value":67,"word":"سڑسٹھ","cp":"U+0633 ARABIC LETTER SEEN · U+0691 ARABIC LETTER RREH · U+0633 ARABIC LETTER SEEN · U+0679 ARABIC LETTER TTEH · U+06BE ARABIC LETTER HEH DOACHASHMEE"},{"id":"unit:68","value":68,"word":"اڑسٹھ","cp":"U+0627 ARABIC LETTER ALEF · U+0691 ARABIC LETTER RREH · U+0633 ARABIC LETTER SEEN · U+0679 ARABIC LETTER TTEH · U+06BE ARABIC LETTER HEH DOACHASHMEE"},{"id":"unit:69","value":69,"word":"انہتر","cp":"U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+06C1 ARABIC LETTER HEH GOAL · U+062A ARABIC LETTER TEH · U+0631 ARABIC LETTER REH"},{"id":"unit:70","value":70,"word":"ستر","cp":"U+0633 ARABIC LETTER SEEN · U+062A ARABIC LETTER TEH · U+0631 ARABIC LETTER REH"},{"id":"unit:71","value":71,"word":"اکہتر","cp":"U+0627 ARABIC LETTER ALEF · U+06A9 ARABIC LETTER KEHEH · U+06C1 ARABIC LETTER HEH GOAL · U+062A ARABIC LETTER TEH · U+0631 ARABIC LETTER REH"},{"id":"unit:72","value":72,"word":"بہتر","cp":"U+0628 ARABIC LETTER BEH · U+06C1 ARABIC LETTER HEH GOAL · U+062A ARABIC LETTER TEH · U+0631 ARABIC LETTER REH"},{"id":"unit:73","value":73,"word":"تہتر","cp":"U+062A ARABIC LETTER TEH · U+06C1 ARABIC LETTER HEH GOAL · U+062A ARABIC LETTER TEH · U+0631 ARABIC LETTER REH"},{"id":"unit:74","value":74,"word":"چوہتر","cp":"U+0686 ARABIC LETTER TCHEH · U+0648 ARABIC LETTER WAW · U+06C1 ARABIC LETTER HEH GOAL · U+062A ARABIC LETTER TEH · U+0631 ARABIC LETTER REH"},{"id":"unit:75","value":75,"word":"پچہتر","cp":"U+067E ARABIC LETTER PEH · U+0686 ARABIC LETTER TCHEH · U+06C1 ARABIC LETTER HEH GOAL · U+062A ARABIC LETTER TEH · U+0631 ARABIC LETTER REH"},{"id":"unit:76","value":76,"word":"چھہتر","cp":"U+0686 ARABIC LETTER TCHEH · U+06BE ARABIC LETTER HEH DOACHASHMEE · U+06C1 ARABIC LETTER HEH GOAL · U+062A ARABIC LETTER TEH · U+0631 ARABIC LETTER REH"},{"id":"unit:77","value":77,"word":"ستتر","cp":"U+0633 ARABIC LETTER SEEN · U+062A ARABIC LETTER TEH · U+062A ARABIC LETTER TEH · U+0631 ARABIC LETTER REH"},{"id":"unit:78","value":78,"word":"اٹھتر","cp":"U+0627 ARABIC LETTER ALEF · U+0679 ARABIC LETTER TTEH · U+06BE ARABIC LETTER HEH DOACHASHMEE · U+062A ARABIC LETTER TEH · U+0631 ARABIC LETTER REH"},{"id":"unit:79","value":79,"word":"اناسی","cp":"U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+06CC ARABIC LETTER FARSI YEH"},{"id":"unit:80","value":80,"word":"اسی","cp":"U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+06CC ARABIC LETTER FARSI YEH"},{"id":"unit:81","value":81,"word":"اکیاسی","cp":"U+0627 ARABIC LETTER ALEF · U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH · U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+06CC ARABIC LETTER FARSI YEH"},{"id":"unit:82","value":82,"word":"بیاسی","cp":"U+0628 ARABIC LETTER BEH · U+06CC ARABIC LETTER FARSI YEH · U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+06CC ARABIC LETTER FARSI YEH"},{"id":"unit:83","value":83,"word":"تراسی","cp":"U+062A ARABIC LETTER TEH · U+0631 ARABIC LETTER REH · U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+06CC ARABIC LETTER FARSI YEH"},{"id":"unit:84","value":84,"word":"چوراسی","cp":"U+0686 ARABIC LETTER TCHEH · U+0648 ARABIC LETTER WAW · U+0631 ARABIC LETTER REH · U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+06CC ARABIC LETTER FARSI YEH"},{"id":"unit:85","value":85,"word":"پچاسی","cp":"U+067E ARABIC LETTER PEH · U+0686 ARABIC LETTER TCHEH · U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+06CC ARABIC LETTER FARSI YEH"},{"id":"unit:86","value":86,"word":"چھیاسی","cp":"U+0686 ARABIC LETTER TCHEH · U+06BE ARABIC LETTER HEH DOACHASHMEE · U+06CC ARABIC LETTER FARSI YEH · U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+06CC ARABIC LETTER FARSI YEH"},{"id":"unit:87","value":87,"word":"ستاسی","cp":"U+0633 ARABIC LETTER SEEN · U+062A ARABIC LETTER TEH · U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+06CC ARABIC LETTER FARSI YEH"},{"id":"unit:88","value":88,"word":"اٹھاسی","cp":"U+0627 ARABIC LETTER ALEF · U+0679 ARABIC LETTER TTEH · U+06BE ARABIC LETTER HEH DOACHASHMEE · U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+06CC ARABIC LETTER FARSI YEH"},{"id":"unit:89","value":89,"word":"نواسی","cp":"U+0646 ARABIC LETTER NOON · U+0648 ARABIC LETTER WAW · U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+06CC ARABIC LETTER FARSI YEH"},{"id":"unit:90","value":90,"word":"نوے","cp":"U+0646 ARABIC LETTER NOON · U+0648 ARABIC LETTER WAW · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"unit:91","value":91,"word":"اکیانوے","cp":"U+0627 ARABIC LETTER ALEF · U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH · U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+0648 ARABIC LETTER WAW · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"unit:92","value":92,"word":"بانوے","cp":"U+0628 ARABIC LETTER BEH · U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+0648 ARABIC LETTER WAW · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"unit:93","value":93,"word":"ترانوے","cp":"U+062A ARABIC LETTER TEH · U+0631 ARABIC LETTER REH · U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+0648 ARABIC LETTER WAW · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"unit:94","value":94,"word":"چورانوے","cp":"U+0686 ARABIC LETTER TCHEH · U+0648 ARABIC LETTER WAW · U+0631 ARABIC LETTER REH · U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+0648 ARABIC LETTER WAW · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"unit:95","value":95,"word":"پچانوے","cp":"U+067E ARABIC LETTER PEH · U+0686 ARABIC LETTER TCHEH · U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+0648 ARABIC LETTER WAW · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"unit:96","value":96,"word":"چھیانوے","cp":"U+0686 ARABIC LETTER TCHEH · U+06BE ARABIC LETTER HEH DOACHASHMEE · U+06CC ARABIC LETTER FARSI YEH · U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+0648 ARABIC LETTER WAW · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"unit:97","value":97,"word":"ستانوے","cp":"U+0633 ARABIC LETTER SEEN · U+062A ARABIC LETTER TEH · U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+0648 ARABIC LETTER WAW · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"unit:98","value":98,"word":"اٹھانوے","cp":"U+0627 ARABIC LETTER ALEF · U+0679 ARABIC LETTER TTEH · U+06BE ARABIC LETTER HEH DOACHASHMEE · U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+0648 ARABIC LETTER WAW · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"unit:99","value":99,"word":"ننانوے","cp":"U+0646 ARABIC LETTER NOON · U+0646 ARABIC LETTER NOON · U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+0648 ARABIC LETTER WAW · U+06D2 ARABIC LETTER YEH BARREE"}],"scales":[{"id":"scale:hundred","key":"hundred","word":"سو","cp":"U+0633 ARABIC LETTER SEEN · U+0648 ARABIC LETTER WAW"},{"id":"scale:thousand","key":"thousand","word":"ہزار","cp":"U+06C1 ARABIC LETTER HEH GOAL · U+0632 ARABIC LETTER ZAIN · U+0627 ARABIC LETTER ALEF · U+0631 ARABIC LETTER REH"},{"id":"scale:lakh","key":"lakh","word":"لاکھ","cp":"U+0644 ARABIC LETTER LAM · U+0627 ARABIC LETTER ALEF · U+06A9 ARABIC LETTER KEHEH · U+06BE ARABIC LETTER HEH DOACHASHMEE"},{"id":"scale:crore","key":"crore","word":"کروڑ","cp":"U+06A9 ARABIC LETTER KEHEH · U+0631 ARABIC LETTER REH · U+0648 ARABIC LETTER WAW · U+0691 ARABIC LETTER RREH"},{"id":"scale:arab","key":"arab","word":"ارب","cp":"U+0627 ARABIC LETTER ALEF · U+0631 ARABIC LETTER REH · U+0628 ARABIC LETTER BEH"},{"id":"scale:kharab","key":"kharab","word":"کھرب","cp":"U+06A9 ARABIC LETTER KEHEH · U+06BE ARABIC LETTER HEH DOACHASHMEE · U+0631 ARABIC LETTER REH · U+0628 ARABIC LETTER BEH"},{"id":"scale:point","key":"point","word":"اعشاریہ","cp":"U+0627 ARABIC LETTER ALEF · U+0639 ARABIC LETTER AIN · U+0634 ARABIC LETTER SHEEN · U+0627 ARABIC LETTER ALEF · U+0631 ARABIC LETTER REH · U+06CC ARABIC LETTER FARSI YEH · U+06C1 ARABIC LETTER HEH GOAL"},{"id":"scale:minus","key":"minus","word":"منفی","cp":"U+0645 ARABIC LETTER MEEM · U+0646 ARABIC LETTER NOON · U+0641 ARABIC LETTER FEH · U+06CC ARABIC LETTER FARSI YEH"}],"candidates":[{"id":"cand:انکا","variant":"انکا","canonical":"ان کا","category":"postposition","confidence":"risky","why":"انک \"ink\" paradigm: انک بندی / انک دار / انکار","variant_cp":"U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+06A9 ARABIC LETTER KEHEH · U+0627 ARABIC LETTER ALEF","canonical_cp":"U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+0627 ARABIC LETTER ALEF"},{"id":"cand:کسکو","variant":"کسکو","canonical":"کس کو","category":"postposition","confidence":"risky","why":"کسک \"pang\" paradigm: کسکنی / کسکنے / کسکوں","variant_cp":"U+06A9 ARABIC LETTER KEHEH · U+0633 ARABIC LETTER SEEN · U+06A9 ARABIC LETTER KEHEH · U+0648 ARABIC LETTER WAW","canonical_cp":"U+06A9 ARABIC LETTER KEHEH · U+0633 ARABIC LETTER SEEN · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+0648 ARABIC LETTER WAW"},{"id":"cand:اسنے","variant":"اسنے","canonical":"اس نے","category":"postposition","confidence":"risky","why":"collides with a CLE headword","variant_cp":"U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+0646 ARABIC LETTER NOON · U+06D2 ARABIC LETTER YEH BARREE","canonical_cp":"U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+0020 SPACE · U+0646 ARABIC LETTER NOON · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"cand:لیکر","variant":"لیکر","canonical":"لے کر","category":"compound","confidence":"risky","why":"CLE headword, sits among لیک / لیکر / لیکسمبرگ / لیکن","variant_cp":"U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+06A9 ARABIC LETTER KEHEH · U+0631 ARABIC LETTER REH","canonical_cp":"U+0644 ARABIC LETTER LAM · U+06D2 ARABIC LETTER YEH BARREE · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+0631 ARABIC LETTER REH"},{"id":"cand:اسکی","variant":"اسکی","canonical":"اس کی","category":"postposition","confidence":"unmeasured","why":"possible loanword \"ski\"","variant_cp":"U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH","canonical_cp":"U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH"},{"id":"cand:اسکے","variant":"اسکے","canonical":"اس کے","category":"postposition","confidence":"unmeasured","why":"","variant_cp":"U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE","canonical_cp":"U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"cand:اسکو","variant":"اسکو","canonical":"اس کو","category":"postposition","confidence":"unmeasured","why":"","variant_cp":"U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+06A9 ARABIC LETTER KEHEH · U+0648 ARABIC LETTER WAW","canonical_cp":"U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+0648 ARABIC LETTER WAW"},{"id":"cand:اسسے","variant":"اسسے","canonical":"اس سے","category":"postposition","confidence":"unmeasured","why":"","variant_cp":"U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+0633 ARABIC LETTER SEEN · U+06D2 ARABIC LETTER YEH BARREE","canonical_cp":"U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+0020 SPACE · U+0633 ARABIC LETTER SEEN · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"cand:اسمیں","variant":"اسمیں","canonical":"اس میں","category":"postposition","confidence":"unmeasured","why":"","variant_cp":"U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+0645 ARABIC LETTER MEEM · U+06CC ARABIC LETTER FARSI YEH · U+06BA ARABIC LETTER NOON GHUNNA","canonical_cp":"U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+0020 SPACE · U+0645 ARABIC LETTER MEEM · U+06CC ARABIC LETTER FARSI YEH · U+06BA ARABIC LETTER NOON GHUNNA"},{"id":"cand:اسپر","variant":"اسپر","canonical":"اس پر","category":"postposition","confidence":"unmeasured","why":"","variant_cp":"U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+067E ARABIC LETTER PEH · U+0631 ARABIC LETTER REH","canonical_cp":"U+0627 ARABIC LETTER ALEF · U+0633 ARABIC LETTER SEEN · U+0020 SPACE · U+067E ARABIC LETTER PEH · U+0631 ARABIC LETTER REH"},{"id":"cand:انکی","variant":"انکی","canonical":"ان کی","category":"postposition","confidence":"unmeasured","why":"same paradigm as the risky انکا","variant_cp":"U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH","canonical_cp":"U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH"},{"id":"cand:انکے","variant":"انکے","canonical":"ان کے","category":"postposition","confidence":"unmeasured","why":"","variant_cp":"U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE","canonical_cp":"U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"cand:انکو","variant":"انکو","canonical":"ان کو","category":"postposition","confidence":"unmeasured","why":"","variant_cp":"U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+06A9 ARABIC LETTER KEHEH · U+0648 ARABIC LETTER WAW","canonical_cp":"U+0627 ARABIC LETTER ALEF · U+0646 ARABIC LETTER NOON · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+0648 ARABIC LETTER WAW"},{"id":"cand:جسکا","variant":"جسکا","canonical":"جس کا","category":"postposition","confidence":"unmeasured","why":"","variant_cp":"U+062C ARABIC LETTER JEEM · U+0633 ARABIC LETTER SEEN · U+06A9 ARABIC LETTER KEHEH · U+0627 ARABIC LETTER ALEF","canonical_cp":"U+062C ARABIC LETTER JEEM · U+0633 ARABIC LETTER SEEN · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+0627 ARABIC LETTER ALEF"},{"id":"cand:جسکی","variant":"جسکی","canonical":"جس کی","category":"postposition","confidence":"unmeasured","why":"","variant_cp":"U+062C ARABIC LETTER JEEM · U+0633 ARABIC LETTER SEEN · U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH","canonical_cp":"U+062C ARABIC LETTER JEEM · U+0633 ARABIC LETTER SEEN · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH"},{"id":"cand:جسکے","variant":"جسکے","canonical":"جس کے","category":"postposition","confidence":"unmeasured","why":"","variant_cp":"U+062C ARABIC LETTER JEEM · U+0633 ARABIC LETTER SEEN · U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE","canonical_cp":"U+062C ARABIC LETTER JEEM · U+0633 ARABIC LETTER SEEN · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"cand:جسکو","variant":"جسکو","canonical":"جس کو","category":"postposition","confidence":"unmeasured","why":"","variant_cp":"U+062C ARABIC LETTER JEEM · U+0633 ARABIC LETTER SEEN · U+06A9 ARABIC LETTER KEHEH · U+0648 ARABIC LETTER WAW","canonical_cp":"U+062C ARABIC LETTER JEEM · U+0633 ARABIC LETTER SEEN · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+0648 ARABIC LETTER WAW"},{"id":"cand:جسمیں","variant":"جسمیں","canonical":"جس میں","category":"postposition","confidence":"unmeasured","why":"","variant_cp":"U+062C ARABIC LETTER JEEM · U+0633 ARABIC LETTER SEEN · U+0645 ARABIC LETTER MEEM · U+06CC ARABIC LETTER FARSI YEH · U+06BA ARABIC LETTER NOON GHUNNA","canonical_cp":"U+062C ARABIC LETTER JEEM · U+0633 ARABIC LETTER SEEN · U+0020 SPACE · U+0645 ARABIC LETTER MEEM · U+06CC ARABIC LETTER FARSI YEH · U+06BA ARABIC LETTER NOON GHUNNA"},{"id":"cand:جنکا","variant":"جنکا","canonical":"جن کا","category":"postposition","confidence":"unmeasured","why":"","variant_cp":"U+062C ARABIC LETTER JEEM · U+0646 ARABIC LETTER NOON · U+06A9 ARABIC LETTER KEHEH · U+0627 ARABIC LETTER ALEF","canonical_cp":"U+062C ARABIC LETTER JEEM · U+0646 ARABIC LETTER NOON · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+0627 ARABIC LETTER ALEF"},{"id":"cand:جنکی","variant":"جنکی","canonical":"جن کی","category":"postposition","confidence":"unmeasured","why":"","variant_cp":"U+062C ARABIC LETTER JEEM · U+0646 ARABIC LETTER NOON · U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH","canonical_cp":"U+062C ARABIC LETTER JEEM · U+0646 ARABIC LETTER NOON · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH"},{"id":"cand:جنکے","variant":"جنکے","canonical":"جن کے","category":"postposition","confidence":"unmeasured","why":"","variant_cp":"U+062C ARABIC LETTER JEEM · U+0646 ARABIC LETTER NOON · U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE","canonical_cp":"U+062C ARABIC LETTER JEEM · U+0646 ARABIC LETTER NOON · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"cand:جنکو","variant":"جنکو","canonical":"جن کو","category":"postposition","confidence":"unmeasured","why":"","variant_cp":"U+062C ARABIC LETTER JEEM · U+0646 ARABIC LETTER NOON · U+06A9 ARABIC LETTER KEHEH · U+0648 ARABIC LETTER WAW","canonical_cp":"U+062C ARABIC LETTER JEEM · U+0646 ARABIC LETTER NOON · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+0648 ARABIC LETTER WAW"},{"id":"cand:کسکا","variant":"کسکا","canonical":"کس کا","category":"postposition","confidence":"unmeasured","why":"","variant_cp":"U+06A9 ARABIC LETTER KEHEH · U+0633 ARABIC LETTER SEEN · U+06A9 ARABIC LETTER KEHEH · U+0627 ARABIC LETTER ALEF","canonical_cp":"U+06A9 ARABIC LETTER KEHEH · U+0633 ARABIC LETTER SEEN · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+0627 ARABIC LETTER ALEF"},{"id":"cand:کسکی","variant":"کسکی","canonical":"کس کی","category":"postposition","confidence":"unmeasured","why":"","variant_cp":"U+06A9 ARABIC LETTER KEHEH · U+0633 ARABIC LETTER SEEN · U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH","canonical_cp":"U+06A9 ARABIC LETTER KEHEH · U+0633 ARABIC LETTER SEEN · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH"},{"id":"cand:کسکے","variant":"کسکے","canonical":"کس کے","category":"postposition","confidence":"unmeasured","why":"","variant_cp":"U+06A9 ARABIC LETTER KEHEH · U+0633 ARABIC LETTER SEEN · U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE","canonical_cp":"U+06A9 ARABIC LETTER KEHEH · U+0633 ARABIC LETTER SEEN · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE"},{"id":"cand:کیساتھ","variant":"کیساتھ","canonical":"کے ساتھ","category":"compound","confidence":"medium","why":"ے to ی at join","variant_cp":"U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH · U+0633 ARABIC LETTER SEEN · U+0627 ARABIC LETTER ALEF · U+062A ARABIC LETTER TEH · U+06BE ARABIC LETTER HEH DOACHASHMEE","canonical_cp":"U+06A9 ARABIC LETTER KEHEH · U+06D2 ARABIC LETTER YEH BARREE · U+0020 SPACE · U+0633 ARABIC LETTER SEEN · U+0627 ARABIC LETTER ALEF · U+062A ARABIC LETTER TEH · U+06BE ARABIC LETTER HEH DOACHASHMEE"},{"id":"cand:کیطرح","variant":"کیطرح","canonical":"کی طرح","category":"compound","confidence":"medium","why":"","variant_cp":"U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH · U+0637 ARABIC LETTER TAH · U+0631 ARABIC LETTER REH · U+062D ARABIC LETTER HAH","canonical_cp":"U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH · U+0020 SPACE · U+0637 ARABIC LETTER TAH · U+0631 ARABIC LETTER REH · U+062D ARABIC LETTER HAH"},{"id":"cand:کیوجہ","variant":"کیوجہ","canonical":"کی وجہ","category":"compound","confidence":"medium","why":"","variant_cp":"U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH · U+0648 ARABIC LETTER WAW · U+062C ARABIC LETTER JEEM · U+06C1 ARABIC LETTER HEH GOAL","canonical_cp":"U+06A9 ARABIC LETTER KEHEH · U+06CC ARABIC LETTER FARSI YEH · U+0020 SPACE · U+0648 ARABIC LETTER WAW · U+062C ARABIC LETTER JEEM · U+06C1 ARABIC LETTER HEH GOAL"},{"id":"cand:ہو گا","variant":"ہو گا","canonical":"ہوگا","category":"compound","confidence":"needs policy","why":"joined leads 4,189 to 1,427, but speakers split 15/15","variant_cp":"U+06C1 ARABIC LETTER HEH GOAL · U+0648 ARABIC LETTER WAW · U+0020 SPACE · U+06AF ARABIC LETTER GAF · U+0627 ARABIC LETTER ALEF","canonical_cp":"U+06C1 ARABIC LETTER HEH GOAL · U+0648 ARABIC LETTER WAW · U+06AF ARABIC LETTER GAF · U+0627 ARABIC LETTER ALEF"},{"id":"cand:جائے گا","variant":"جائے گا","canonical":"جائیگا","category":"compound","confidence":"needs policy","why":"survey split 5 one-word to 25 two-word","variant_cp":"U+062C ARABIC LETTER JEEM · U+0627 ARABIC LETTER ALEF · U+0626 ARABIC LETTER YEH WITH HAMZA ABOVE · U+06D2 ARABIC LETTER YEH BARREE · U+0020 SPACE · U+06AF ARABIC LETTER GAF · U+0627 ARABIC LETTER ALEF","canonical_cp":"U+062C ARABIC LETTER JEEM · U+0627 ARABIC LETTER ALEF · U+0626 ARABIC LETTER YEH WITH HAMZA ABOVE · U+06CC ARABIC LETTER FARSI YEH · U+06AF ARABIC LETTER GAF · U+0627 ARABIC LETTER ALEF"},{"id":"cand:ٹیلیفون","variant":"ٹیلیفون","canonical":"ٹیلی فون","category":"compound","confidence":"medium","why":"7,789 spaced vs 102 joined, but Durrani lists it as written either way","variant_cp":"U+0679 ARABIC LETTER TTEH · U+06CC ARABIC LETTER FARSI YEH · U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+0641 ARABIC LETTER FEH · U+0648 ARABIC LETTER WAW · U+0646 ARABIC LETTER NOON","canonical_cp":"U+0679 ARABIC LETTER TTEH · U+06CC ARABIC LETTER FARSI YEH · U+0644 ARABIC LETTER LAM · U+06CC ARABIC LETTER FARSI YEH · U+0020 SPACE · U+0641 ARABIC LETTER FEH · U+0648 ARABIC LETTER WAW · U+0646 ARABIC LETTER NOON"},{"id":"cand:سرمایہکاری","variant":"سرمایہکاری","canonical":"سرمایہ کاری","category":"compound","confidence":"medium","why":"joined form has 1 hit; barely attested","variant_cp":"U+0633 ARABIC LETTER SEEN · U+0631 ARABIC LETTER REH · U+0645 ARABIC LETTER MEEM · U+0627 ARABIC LETTER ALEF · U+06CC ARABIC LETTER FARSI YEH · U+06C1 ARABIC LETTER HEH GOAL · U+06A9 ARABIC LETTER KEHEH · U+0627 ARABIC LETTER ALEF · U+0631 ARABIC LETTER REH · U+06CC ARABIC LETTER FARSI YEH","canonical_cp":"U+0633 ARABIC LETTER SEEN · U+0631 ARABIC LETTER REH · U+0645 ARABIC LETTER MEEM · U+0627 ARABIC LETTER ALEF · U+06CC ARABIC LETTER FARSI YEH · U+06C1 ARABIC LETTER HEH GOAL · U+0020 SPACE · U+06A9 ARABIC LETTER KEHEH · U+0627 ARABIC LETTER ALEF · U+0631 ARABIC LETTER REH · U+06CC ARABIC LETTER FARSI YEH"},{"id":"cand:مزے دار","variant":"مزے دار","canonical":"مزیدار","category":"compound","confidence":"low","why":"23 vs 47, a 70-hit total decides it","variant_cp":"U+0645 ARABIC LETTER MEEM · U+0632 ARABIC LETTER ZAIN · U+06D2 ARABIC LETTER YEH BARREE · U+0020 SPACE · U+062F ARABIC LETTER DAL · U+0627 ARABIC LETTER ALEF · U+0631 ARABIC LETTER REH","canonical_cp":"U+0645 ARABIC LETTER MEEM · U+0632 ARABIC LETTER ZAIN · U+06CC ARABIC LETTER FARSI YEH · U+062F ARABIC LETTER DAL · U+0627 ARABIC LETTER ALEF · U+0631 ARABIC LETTER REH"},{"id":"cand:عبداللہ","variant":"عبداللہ","canonical":"عبد اللہ","category":"compound","confidence":"do not enable","why":"عبد اللہ leads 8,572 to 1,652 and is the article title, but عبداللہ is the CLE headword","variant_cp":"U+0639 ARABIC LETTER AIN · U+0628 ARABIC LETTER BEH · U+062F ARABIC LETTER DAL · U+0627 ARABIC LETTER ALEF · U+0644 ARABIC LETTER LAM · U+0644 ARABIC LETTER LAM · U+06C1 ARABIC LETTER HEH GOAL","canonical_cp":"U+0639 ARABIC LETTER AIN · U+0628 ARABIC LETTER BEH · U+062F ARABIC LETTER DAL · U+0020 SPACE · U+0627 ARABIC LETTER ALEF · U+0644 ARABIC LETTER LAM · U+0644 ARABIC LETTER LAM · U+06C1 ARABIC LETTER HEH GOAL"},{"id":"cand:وزیراعظم","variant":"وزیراعظم","canonical":"وزیر اعظم","category":"compound","confidence":"do not enable","why":"وزیر اعظم leads 4,137 to 661, but Wikipedia redirects the spaced title to the joined one","variant_cp":"U+0648 ARABIC LETTER WAW · U+0632 ARABIC LETTER ZAIN · U+06CC ARABIC LETTER FARSI YEH · U+0631 ARABIC LETTER REH · U+0627 ARABIC LETTER ALEF · U+0639 ARABIC LETTER AIN · U+0638 ARABIC LETTER ZAH · U+0645 ARABIC LETTER MEEM","canonical_cp":"U+0648 ARABIC LETTER WAW · U+0632 ARABIC LETTER ZAIN · U+06CC ARABIC LETTER FARSI YEH · U+0631 ARABIC LETTER REH · U+0020 SPACE · U+0627 ARABIC LETTER ALEF · U+0639 ARABIC LETTER AIN · U+0638 ARABIC LETTER ZAH · U+0645 ARABIC LETTER MEEM"}]};
+const KEY = "urdunorm-review-v1";
+let state = {};
+try { state = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { state = {}; }
+
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const get = id => state[id] || {};
+let lastCard = null;
+
+function setVerdict(id, verdict) {
+  const entry = get(id);
+  entry.verdict = entry.verdict === verdict ? null : verdict;
+  state[id] = entry;
+  save();
+  render();
+}
+function setNote(id, note) {
+  const entry = get(id);
+  entry.note = note;
+  state[id] = entry;
+  save();
+  updateProgress();
+}
+
+function verdictButtons(id) {
+  const v = get(id).verdict;
+  const opts = [["keep", "Correct"], ["wrong", "Wrong"], ["unsure", "Not sure"]];
+  return `<div class="verdicts">` + opts.map(([key, label]) =>
+    `<button type="button" data-act="verdict" data-id="${esc(id)}" data-v="${key}" aria-pressed="${v === key}">${label}</button>`
+  ).join("") + `</div>`;
+}
+
+function cpBlock(a, aLabel, b, bLabel) {
+  return `<details class="cp"><summary>Show characters</summary><div class="cp-body">
+    <div><strong>${esc(aLabel)}</strong> ${esc(a)}</div>
+    <div><strong>${esc(bLabel)}</strong> ${esc(b)}</div></div></details>`;
+}
+
+function ruleCard(item, isCandidate) {
+  const v = get(item.id).verdict;
+  const note = get(item.id).note || "";
+  const evidence = isCandidate
+    ? `${esc(item.confidence)} · ${esc(item.why)}`
+    : esc(item.note || "");
+  return `<div class="card" data-verdict="${v || ""}" data-card="${esc(item.id)}">
+    <div class="card-top">
+      <span class="tag">${esc(item.category)}</span>
+      <span class="evidence">${evidence}</span>
+    </div>
+    <div class="pair">
+      <div class="cell"><div class="cap">Written as</div><div class="ur">${esc(item.variant)}</div></div>
+      <div class="cell is-canonical"><div class="cap">We treat it as</div><div class="ur">${esc(item.canonical)}</div></div>
+    </div>
+    ${cpBlock(item.variant_cp, "Written as", item.canonical_cp, "We treat it as")}
+    ${verdictButtons(item.id)}
+    <textarea data-act="note" data-id="${esc(item.id)}" rows="1"
+      placeholder="Anything you want to add">${esc(note)}</textarea>
+  </div>`;
+}
+
+function numCard(item, label, word) {
+  const entry = get(item.id);
+  const v = entry.verdict;
+  const flagged = v === "wrong" || v === "unsure";
+  return `<button type="button" class="num" data-act="cycle" data-id="${esc(item.id)}"
+      data-verdict="${v || ""}" data-card="${esc(item.id)}">
+      <span class="n">${esc(label)}</span>
+      <span class="w">${esc(word)}</span>
+    </button>` + (flagged ? `<div class="fixrow"><div class="card" data-verdict="${v}">
+      <div class="card-top"><span class="tag">${esc(label)}</span>
+        <span class="evidence">${v === "wrong" ? "marked wrong" : "not sure"}</span></div>
+      ${verdictButtons(item.id)}
+      <input type="text" class="urdu-input" data-act="note" data-id="${esc(item.id)}"
+        placeholder="Correct spelling, if you know it" value="${esc(entry.note || "")}">
+    </div></div>` : "");
+}
+
+function render() {
+  document.getElementById("merges").innerHTML = DATA.merges.map(i => ruleCard(i, false)).join("");
+  document.getElementById("cands").innerHTML = DATA.candidates.map(i => ruleCard(i, true)).join("");
+  document.getElementById("units").innerHTML = DATA.units.map(i => numCard(i, i.value, i.word)).join("");
+  document.getElementById("scales").innerHTML = DATA.scales.map(i => numCard(i, i.key, i.word)).join("");
+  document.getElementById("c-merges").textContent = DATA.merges.length + " rules";
+  document.getElementById("c-units").textContent = DATA.units.length + " words";
+  document.getElementById("c-scales").textContent = DATA.scales.length + " words";
+  document.getElementById("c-cands").textContent = DATA.candidates.length + " candidates";
+  updateProgress();
+}
+
+function allItems() {
+  return [...DATA.merges, ...DATA.units, ...DATA.scales, ...DATA.candidates];
+}
+function updateProgress() {
+  const items = allItems();
+  const done = items.filter(i => get(i.id).verdict).length;
+  document.getElementById("progress").textContent = `${done} of ${items.length} reviewed`;
+  document.getElementById("fill").style.width = (items.length ? (done / items.length) * 100 : 0) + "%";
+}
+
+function report() {
+  const lines = ["# urdunorm rule review", "# section\titem\tverdict\tnote", ""];
+  const push = (section, label, id) => {
+    const e = get(id);
+    if (!e.verdict && !e.note) return;
+    lines.push([section, label, e.verdict || "no verdict", (e.note || "").replace(/\s+/g, " ")].join("\t"));
+  };
+  DATA.merges.forEach(i => push("rule", i.variant + " -> " + i.canonical, i.id));
+  DATA.units.forEach(i => push("number", i.value + " = " + i.word, i.id));
+  DATA.scales.forEach(i => push("scale", i.key + " = " + i.word, i.id));
+  DATA.candidates.forEach(i => push("candidate", i.variant + " -> " + i.canonical, i.id));
+  const items = allItems();
+  const done = items.filter(i => get(i.id).verdict).length;
+  lines.push("", `# ${done} of ${items.length} items reviewed`);
+  return lines.join("\n");
+}
+
+function toast(message) {
+  const el = document.getElementById("toast");
+  el.textContent = message;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 1900);
+}
+async function copyOut() {
+  const text = report();
+  try {
+    await navigator.clipboard.writeText(text);
+    toast("Copied. Paste it into your reply.");
+  } catch (e) {
+    const out = document.getElementById("out");
+    out.hidden = false;
+    out.value = text;
+    out.select();
+    toast("Select the text below and copy it.");
+  }
+}
+
+document.addEventListener("click", event => {
+  const el = event.target.closest("[data-act]");
+  if (!el) return;
+  const act = el.dataset.act;
+  if (act === "verdict") { lastCard = el.dataset.id; setVerdict(el.dataset.id, el.dataset.v); }
+  if (act === "cycle") {
+    lastCard = el.dataset.id;
+    const order = [null, "wrong", "unsure", "keep"];
+    const current = get(el.dataset.id).verdict || null;
+    const next = order[(order.indexOf(current) + 1) % order.length];
+    const entry = get(el.dataset.id);
+    entry.verdict = next;
+    state[el.dataset.id] = entry;
+    save();
+    render();
+  }
+});
+document.addEventListener("input", event => {
+  const el = event.target.closest('[data-act="note"]');
+  if (el) { lastCard = el.dataset.id; setNote(el.dataset.id, el.value); }
+});
+document.addEventListener("keydown", event => {
+  if (["INPUT", "TEXTAREA"].includes(event.target.tagName)) return;
+  const map = { "1": "keep", "2": "wrong", "3": "unsure" };
+  if (map[event.key] && lastCard) { event.preventDefault(); setVerdict(lastCard, map[event.key]); }
+});
+document.getElementById("copy").addEventListener("click", copyOut);
+document.getElementById("copy2").addEventListener("click", copyOut);
+document.getElementById("show").addEventListener("click", () => {
+  const out = document.getElementById("out");
+  out.hidden = !out.hidden;
+  out.value = report();
+});
+document.getElementById("download").addEventListener("click", () => {
+  const blob = new Blob([report()], { type: "text/tab-separated-values" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "urdunorm-review.tsv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast("Downloaded urdunorm-review.tsv");
+});
+document.getElementById("reset").addEventListener("click", () => {
+  if (!confirm("Clear every answer you have given on this page?")) return;
+  state = {};
+  save();
+  render();
+  toast("Cleared.");
+});
+
+render();
+</script>
