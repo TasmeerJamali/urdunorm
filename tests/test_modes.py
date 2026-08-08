@@ -1,0 +1,132 @@
+"""Protocol and mode tests."""
+
+import dataclasses
+
+import pytest
+
+from urdunorm import (
+    DISPLAY,
+    EVAL,
+    LUMS_COMPAT,
+    MODES,
+    apply_protocol,
+    get_protocol,
+    normalize,
+)
+
+
+def test_three_modes_exist_and_resolve():
+    assert set(MODES) == {"eval", "display", "lums-compat"}
+    for mode in MODES:
+        assert get_protocol(mode).name == mode
+
+
+def test_protocols_are_frozen():
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        EVAL.remove_diacritics = False  # type: ignore[misc]
+
+
+def test_eval_settings_match_the_documented_table():
+    assert EVAL.remove_diacritics
+    assert EVAL.remove_punctuation
+    assert EVAL.unify_digits
+    assert EVAL.repair_spaces
+    assert EVAL.lowercase_latin
+    assert not EVAL.numbers_to_words, (
+        "numbers_to_words must stay off until the number tables are reviewed"
+    )
+
+
+def test_display_is_conservative():
+    assert not DISPLAY.remove_diacritics
+    assert not DISPLAY.remove_punctuation
+    assert not DISPLAY.repair_spaces
+    assert not DISPLAY.lowercase_latin
+    assert DISPLAY.unify_chars, "display still fixes keyboard variants"
+
+
+def test_lums_compat_differs_from_eval_in_a_stated_way():
+    """The gap between the two protocols is a reported result, not a bug.
+
+    If someone quietly aligns lums-compat with eval to make the columns agree,
+    this test says why that is wrong.
+    """
+    differences = {
+        field.name
+        for field in dataclasses.fields(EVAL)
+        if getattr(EVAL, field.name) != getattr(LUMS_COMPAT, field.name)
+    }
+    assert differences == {"name", "repair_spaces"}, (
+        "lums-compat drifted from its documented definition; update "
+        ".claude/lums-normalization-notes.md deliberately or revert"
+    )
+
+
+def test_with_rejects_unknown_fields():
+    with pytest.raises(TypeError, match="unknown protocol fields"):
+        EVAL.with_(remove_diacritcs=False)  # deliberate typo
+
+
+def test_with_records_the_deviation_in_the_name():
+    ablation = EVAL.with_(repair_spaces=False)
+    assert ablation.name != "eval"
+    assert "repair_spaces=False" in ablation.name
+    assert not ablation.repair_spaces
+    assert EVAL.repair_spaces, "the original must not be mutated"
+
+
+def test_with_accepts_an_explicit_name():
+    named = EVAL.with_(repair_spaces=False, name="eval-no-repair")
+    assert named.name == "eval-no-repair"
+
+
+def test_ablation_shows_the_space_repair_contribution():
+    text = "یہ کتاب بچوں کیلئے ہے۔"
+    with_repair = apply_protocol(text, EVAL)
+    without = apply_protocol(text, EVAL.with_(repair_spaces=False))
+    assert with_repair != without
+    assert with_repair == "یہ کتاب بچوں کے لیے ہے"
+    assert without == "یہ کتاب بچوں کیلئے ہے"
+
+
+def test_lums_compat_leaves_the_joined_spelling_alone():
+    """This is the whole point of the second column."""
+    assert normalize("کیلئے", "lums-compat") == "کیلئے"
+    assert normalize("کیلئے", "eval") == "کے لیے"
+
+
+def test_step_order_punctuation_before_space_repair():
+    """کیلئے، should still be repaired once the comma is gone."""
+    assert normalize("کیلئے،", "eval") == "کے لیے"
+
+
+def test_step_order_digits_after_space_repair():
+    assert normalize("۲۵ فیصد کیلئے", "eval") == "25 فیصد کے لیے"
+
+
+def test_empty_input_returns_empty():
+    for mode in MODES:
+        assert normalize("", mode) == ""
+
+
+def test_unknown_mode_message_names_the_valid_modes():
+    with pytest.raises(ValueError) as excinfo:
+        get_protocol("Eval")
+    message = str(excinfo.value)
+    assert "unknown mode" in message
+    for mode in MODES:
+        assert mode in message
+
+
+def test_numbers_to_words_is_opt_in_only():
+    protocol = EVAL.with_(numbers_to_words=True)
+    assert normalize("25 فیصد", "eval") == "25 فیصد"
+    assert apply_protocol("25 فیصد", protocol) != "25 فیصد"
+
+
+def test_protocol_is_json_serializable():
+    """The resolved protocol is written into every results file."""
+    import json
+
+    payload = json.dumps(dataclasses.asdict(EVAL), ensure_ascii=False)
+    assert json.loads(payload)["name"] == "eval"

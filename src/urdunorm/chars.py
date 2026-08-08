@@ -1,0 +1,359 @@
+r"""Character-level normalization for Urdu.
+
+Everything here operates on codepoints. Rules are written as explicit ``\\uXXXX``
+escapes with the literal glyph in a trailing comment, because Urdu characters that
+must never be merged look identical in most editor fonts. ``ھ`` do-chashmi heh
+and ``ہ`` heh goal are the pair that breaks normalizers; keeping them as
+escapes makes a wrong rule visible in a diff.
+
+Pipeline order matters and is fixed:
+
+1. NFC, so precomposed hamza forms are composed before anything inspects marks.
+2. Fold Arabic presentation forms, so ``ﻻ`` behaves like ``لا``.
+3. Compose Urdu hamza sequences that NFC cannot reach.
+4. Unify characters to canonical Urdu.
+5. Strip formatting controls and tatweel.
+6. Strip diacritics (eval mode only).
+
+Steps 1 to 5 are safe for display output. Step 6 is lossy.
+"""
+
+from __future__ import annotations
+
+import unicodedata
+from typing import Final
+
+# --------------------------------------------------------------------------------
+# Named codepoints
+# --------------------------------------------------------------------------------
+
+ARABIC_YEH: Final = "ي"  # ي
+ALEF_MAKSURA: Final = "ى"  # ى
+FARSI_YEH: Final = "ی"  # ی
+ARABIC_KAF: Final = "ك"  # ك
+KEHEH: Final = "ک"  # ک
+ARABIC_HEH: Final = "ه"  # ه
+HEH_GOAL: Final = "ہ"  # ہ
+TEH_MARBUTA: Final = "ة"  # ة
+TEH_MARBUTA_GOAL: Final = "ۃ"  # ۃ
+HEH_WITH_YEH_ABOVE: Final = "ۀ"  # ۀ
+HEH_GOAL_WITH_HAMZA: Final = "ۂ"  # ۂ
+
+DO_CHASHMI_HEH: Final = "ھ"  # ھ  aspiration. never merge.
+NOON_GHUNNA: Final = "ں"  # ں  nasalization. never merge.
+BARREE_YEH: Final = "ے"  # ے
+BARREE_YEH_HAMZA: Final = "ۓ"  # ۓ
+ALEF_MADDA: Final = "آ"  # آ
+ALEF: Final = "ا"  # ا
+WAW: Final = "و"  # و
+YEH_HAMZA: Final = "ئ"  # ئ
+WAW_HAMZA: Final = "ؤ"  # ؤ
+ALEF_HAMZA_ABOVE: Final = "أ"  # أ
+ALEF_HAMZA_BELOW: Final = "إ"  # إ
+ALEF_WASLA: Final = "ٱ"  # ٱ
+
+HAMZA_ABOVE: Final = "ٔ"  # combining hamza above
+HAMZA_BELOW: Final = "ٕ"  # combining hamza below
+TATWEEL: Final = "ـ"  # ـ kashida, decorative only
+URDU_FULL_STOP: Final = "۔"  # ۔
+
+ZWNJ: Final = "‌"
+ZWJ: Final = "‍"
+
+# --------------------------------------------------------------------------------
+# Preserved set. Asserted in tests. Nothing in this module may map these away.
+# --------------------------------------------------------------------------------
+
+#: Characters that are phonemically distinctive in Urdu. Merging any of these into
+#: a visually similar neighbour changes the word. This frozenset is the contract:
+#: every mapping table in this module is checked against it at import time.
+PRESERVED: Final[frozenset[str]] = frozenset(
+    {
+        DO_CHASHMI_HEH,  # ھ  بھ is not بہ
+        NOON_GHUNNA,  # ں  ہاں is not ہان
+        BARREE_YEH,  # ے
+        BARREE_YEH_HAMZA,  # ۓ
+        ALEF_MADDA,  # آ
+        YEH_HAMZA,  # ئ
+        WAW_HAMZA,  # ؤ
+        HEH_GOAL_WITH_HAMZA,  # ۂ
+        # Retroflex and Perso-Urdu consonants.
+        "ٹ",  # ٹ
+        "ڈ",  # ڈ
+        "ڑ",  # ڑ
+        "پ",  # پ
+        "چ",  # چ
+        "ژ",  # ژ
+        "گ",  # گ
+        "ۑ",  # ۑ  rare, but distinct
+        "ہ",  # ہ  heh goal is the target of unification, never a source
+        "ی",  # ی  farsi yeh is the target of unification, never a source
+        "ک",  # ک  keheh is the target of unification, never a source
+    }
+)
+
+# --------------------------------------------------------------------------------
+# Unification tables
+# --------------------------------------------------------------------------------
+
+#: Core table from the project orthography reference. Applied in every mode,
+#: including ``display``: these are spelling variants of the same Urdu letter, not
+#: information.
+CANONICAL_MAP: Final[dict[str, str]] = {
+    ARABIC_YEH: FARSI_YEH,  # ي -> ی
+    ALEF_MAKSURA: FARSI_YEH,  # ى -> ی
+    ARABIC_KAF: KEHEH,  # ك -> ک
+    ARABIC_HEH: HEH_GOAL,  # ه -> ہ   see AMBIGUITY note below
+    TEH_MARBUTA: HEH_GOAL,  # ة -> ہ
+    TEH_MARBUTA_GOAL: HEH_GOAL,  # ۃ -> ہ
+    HEH_WITH_YEH_ABOVE: HEH_GOAL_WITH_HAMZA,  # ۀ -> ۂ
+}
+
+# AMBIGUITY, ARABIC_HEH -> HEH_GOAL.
+#
+# Arabic keyboards have no ھ do-chashmi heh, so text typed on them uses
+# ه for two different Urdu letters:
+#
+#   بهت   intended بہت   (heh goal)      -> mapping to ہ is correct
+#   بهائی intended بھائی (do-chashmi heh) -> mapping to ہ is WRONG
+#
+# Nothing at the character level can tell these apart; it needs a lexicon. We
+# apply the mapping the project reference specifies, because heh goal is much the
+# more common intent, and expose the lexicon hook below so the wrong cases can be
+# repaired where we have evidence. Cases still wrong after that are counted in
+# docs/normalizer-comparison.md rather than hidden.
+
+#: Arabic-only alef forms that carry no Urdu phonemic contrast. Urdu writes all of
+#: these as plain alef. Kept separate from CANONICAL_MAP so the extension is
+#: visible and can be switched off.
+ARABIC_ALEF_MAP: Final[dict[str, str]] = {
+    ALEF_HAMZA_ABOVE: ALEF,  # أ -> ا
+    ALEF_HAMZA_BELOW: ALEF,  # إ -> ا
+    ALEF_WASLA: ALEF,  # ٱ -> ا
+}
+
+#: Sequences NFC will not compose, because the precomposed Urdu character
+#: decomposes to the *Arabic* base letter, not the Urdu one. Text that already
+#: uses Farsi yeh or heh goal therefore keeps a dangling combining hamza. Without
+#: this table, ``یٔ`` never compares equal to ``ئ``.
+HAMZA_COMPOSE_MAP: Final[dict[str, str]] = {
+    FARSI_YEH + HAMZA_ABOVE: YEH_HAMZA,  # ی + ٔ  -> ئ
+    ARABIC_YEH + HAMZA_ABOVE: YEH_HAMZA,  # ي + ٔ  -> ئ
+    ALEF_MAKSURA + HAMZA_ABOVE: YEH_HAMZA,  # ى + ٔ  -> ئ
+    WAW + HAMZA_ABOVE: WAW_HAMZA,  # و + ٔ  -> ؤ
+    ALEF + HAMZA_ABOVE: ALEF_HAMZA_ABOVE,  # ا + ٔ  -> أ  (then -> ا)
+    ALEF + HAMZA_BELOW: ALEF_HAMZA_BELOW,  # ا + ٕ  -> إ  (then -> ا)
+    BARREE_YEH + HAMZA_ABOVE: BARREE_YEH_HAMZA,  # ے + ٔ -> ۓ
+    HEH_GOAL + HAMZA_ABOVE: HEH_GOAL_WITH_HAMZA,  # ہ + ٔ -> ۂ
+    ARABIC_HEH + HAMZA_ABOVE: HEH_GOAL_WITH_HAMZA,  # ه + ٔ -> ۂ
+}
+
+# --------------------------------------------------------------------------------
+# Removal sets
+# --------------------------------------------------------------------------------
+
+
+def _range(start: int, end: int) -> str:
+    """Return every codepoint from ``start`` to ``end`` inclusive as a string."""
+    return "".join(chr(cp) for cp in range(start, end + 1))
+
+
+#: Harakat, superscript alef, and Quranic annotation marks. Removed in ``eval``,
+#: kept in ``display``.
+#:
+#: The range deliberately stops before ٔ hamza above and ٕ hamza below.
+#: Those two are hamza carriers, not vowel marks, and removing them destroys ئ
+#: and ؤ in any text where NFC left them decomposed.
+DIACRITICS: Final[frozenset[str]] = frozenset(
+    _range(0x064B, 0x0652)  # fathatan .. sukun
+    + "ٰ"  # superscript alef
+    + _range(0x06D6, 0x06ED)  # small high/low Quranic marks
+    + "ٓ"  # maddah above
+    + _range(0x08D3, 0x08FF)  # Arabic Extended-A marks, scraped-text noise
+    + _range(0xFE00, 0xFE0F)  # variation selectors
+)
+
+#: Zero-width and bidirectional formatting controls, plus BOM. These carry no
+#: phonemic content and appear in almost every scraped Urdu corpus.
+#:
+#: Note on ​ ZERO WIDTH SPACE: some corpora use it as a word separator. We
+#: remove it rather than converting it to a space, following the project
+#: reference. The tradeoff is recorded in docs/normalizer-comparison.md.
+FORMAT_CONTROLS: Final[frozenset[str]] = frozenset(
+    _range(0x200B, 0x200F)  # ZWSP, ZWNJ, ZWJ, LRM, RLM
+    + _range(0x202A, 0x202E)  # bidi embedding and override
+    + _range(0x2066, 0x2069)  # bidi isolates
+    + "﻿"  # BOM / zero width no-break space
+    + "­"  # soft hyphen
+    + "᠎"  # Mongolian vowel separator, historically zero-width
+)
+
+#: Removed in every mode, including ``display``. Tatweel is a justification glyph
+#: with no reading; keeping it would make ``کــتاب`` a different word from
+#: ``کتاب`` in every downstream comparison.
+ALWAYS_REMOVE: Final[frozenset[str]] = frozenset(TATWEEL)
+
+#: Codepoint ranges holding Arabic presentation forms. NFC leaves these alone
+#: because they are compatibility characters; only NFKC folds them. We fold them
+#: per-character so the rest of the string never sees NFKC, which would also
+#: rewrite Latin full-width letters, fractions, and superscripts.
+_PRESENTATION_RANGES: Final[tuple[tuple[int, int], ...]] = (
+    (0xFB50, 0xFDFF),  # Arabic Presentation Forms-A, incl. ligatures
+    (0xFE70, 0xFEFC),  # Arabic Presentation Forms-B
+)
+
+
+# --------------------------------------------------------------------------------
+# Table consistency, checked at import time
+# --------------------------------------------------------------------------------
+
+
+def _assert_tables_consistent() -> None:
+    """Fail at import if any table would destroy a preserved character.
+
+    A normalizer that silently merges ``ھ`` into ``ہ`` produces WER
+    numbers that look fine and are wrong. Better to refuse to import.
+    """
+    for table_name, table in (
+        ("CANONICAL_MAP", CANONICAL_MAP),
+        ("ARABIC_ALEF_MAP", ARABIC_ALEF_MAP),
+    ):
+        for src in table:
+            if src in PRESERVED:
+                raise AssertionError(
+                    f"{table_name} maps preserved character U+{ord(src):04X} away"
+                )
+    for removal_name, removal in (
+        ("DIACRITICS", DIACRITICS),
+        ("FORMAT_CONTROLS", FORMAT_CONTROLS),
+        ("ALWAYS_REMOVE", ALWAYS_REMOVE),
+    ):
+        overlap = removal & PRESERVED
+        if overlap:
+            joined = ", ".join(f"U+{ord(c):04X}" for c in sorted(overlap))
+            raise AssertionError(f"{removal_name} removes preserved: {joined}")
+    if HAMZA_ABOVE in DIACRITICS or HAMZA_BELOW in DIACRITICS:
+        raise AssertionError("hamza carriers must not be in DIACRITICS")
+
+
+_assert_tables_consistent()
+
+
+# --------------------------------------------------------------------------------
+# Translation tables, built once
+# --------------------------------------------------------------------------------
+
+_CANONICAL_TABLE: Final = str.maketrans(CANONICAL_MAP)
+_ARABIC_ALEF_TABLE: Final = str.maketrans(ARABIC_ALEF_MAP)
+_DELETE_ALWAYS: Final = str.maketrans(dict.fromkeys(ALWAYS_REMOVE))
+_DELETE_CONTROLS: Final = str.maketrans(dict.fromkeys(FORMAT_CONTROLS))
+_DELETE_DIACRITICS: Final = str.maketrans(dict.fromkeys(DIACRITICS))
+
+
+# --------------------------------------------------------------------------------
+# Steps
+# --------------------------------------------------------------------------------
+
+
+def _needs_presentation_fold(text: str) -> bool:
+    return any(lo <= ord(ch) <= hi for ch in text for lo, hi in _PRESENTATION_RANGES)
+
+
+def fold_presentation_forms(text: str) -> str:
+    """Expand Arabic presentation forms to their nominal characters.
+
+    Scraped and PDF-extracted Urdu is full of these. ``ﻻ`` renders as لا but
+    is a single codepoint, so it matches nothing.
+
+    Ligatures that NFKC expands into whole phrases are expanded too, for example
+    ``ﷺ`` becoming the full sallallahu-alayhi-wasallam phrase. That is the
+    right call for ASR evaluation, where the reference transcript spells the
+    phrase out.
+    """
+    if not _needs_presentation_fold(text):
+        return text
+    out: list[str] = []
+    for ch in text:
+        cp = ord(ch)
+        if any(lo <= cp <= hi for lo, hi in _PRESENTATION_RANGES):
+            out.append(unicodedata.normalize("NFKC", ch))
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def compose_hamza(text: str) -> str:
+    """Compose base-plus-hamza sequences that NFC leaves apart.
+
+    Runs longest-key-first so two-character keys are matched before any
+    single-character rule can consume the base letter.
+    """
+    if HAMZA_ABOVE not in text and HAMZA_BELOW not in text:
+        return text
+    for seq, target in sorted(HAMZA_COMPOSE_MAP.items(), key=lambda kv: -len(kv[0])):
+        if seq in text:
+            text = text.replace(seq, target)
+    return text
+
+
+def unify(text: str, *, fold_arabic_alef: bool = True) -> str:
+    """Map spelling variants onto canonical Urdu characters.
+
+    Args:
+        text: Input, expected to be NFC already.
+        fold_arabic_alef: Also map ``أ إ ٱ`` to plain ``ا``. On by default. Urdu
+            makes no phonemic use of these forms, but ``display`` callers who want
+            to keep the source spelling can switch it off.
+
+    Returns:
+        Text with only canonical Urdu letters.
+    """
+    text = text.translate(_CANONICAL_TABLE)
+    if fold_arabic_alef:
+        text = text.translate(_ARABIC_ALEF_TABLE)
+    return text
+
+
+def strip_controls(text: str) -> str:
+    """Remove zero-width, bidi, and always-removed characters such as tatweel."""
+    return text.translate(_DELETE_CONTROLS).translate(_DELETE_ALWAYS)
+
+
+def strip_diacritics(text: str) -> str:
+    """Remove harakat, superscript alef, and Quranic marks.
+
+    Hamza above and hamza below survive: they are carriers, not vowel marks.
+    """
+    return text.translate(_DELETE_DIACRITICS)
+
+
+def normalize_chars(
+    text: str,
+    *,
+    remove_diacritics: bool,
+    fold_arabic_alef: bool = True,
+) -> str:
+    """Run the full character pipeline in the fixed order.
+
+    Args:
+        text: Raw input.
+        remove_diacritics: True for ``eval``, False for ``display``.
+        fold_arabic_alef: See :func:`unify`.
+
+    Returns:
+        Character-normalized text. Whitespace and punctuation are untouched here.
+    """
+    text = unicodedata.normalize("NFC", text)
+    text = fold_presentation_forms(text)
+    text = compose_hamza(text)
+    text = unify(text, fold_arabic_alef=fold_arabic_alef)
+    text = strip_controls(text)
+    if remove_diacritics:
+        text = strip_diacritics(text)
+    # Second pass: deleting a control or a vowel mark can leave a base letter
+    # adjacent to a hamza that was previously separated, and composing that pair
+    # can produce أ, which then still needs folding. Cheap, and both
+    # steps are idempotent, so running them twice is safe.
+    text = compose_hamza(text)
+    text = unify(text, fold_arabic_alef=fold_arabic_alef)
+    return unicodedata.normalize("NFC", text)

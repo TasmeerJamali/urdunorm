@@ -1,0 +1,105 @@
+# Space-repair and spelling-variant lexicon.
+#
+# STATUS: SEED SET, NOT YET REVIEWED BY A NATIVE SPEAKER.
+# Reviewers: see docs/data-review.md. Delete anything you disagree with rather
+# than leaving it in; a wrong entry here silently changes every WER number.
+#
+# WHY THIS FILE EXISTS
+# The same Urdu phrase is routinely written with or without an internal space,
+# and with ئ where standard orthography uses ی. Word error rate counts
+# whitespace-separated tokens, so کیلئے against کے لیے scores as two
+# errors even though speaker and model said the same thing. Most of the WER gap
+# between published Urdu numbers lives here.
+#
+# HOW IT IS APPLIED
+# Whole tokens only, never substrings. The variant is matched against a run of
+# whitespace-separated tokens and replaced by the canonical run. This is why
+# اسکاٹ لینڈ is untouched by the اسکا rule: اسکاٹ is a
+# different token. Longest variant wins.
+#
+# DIRECTION
+# canonical is the standard modern spelling, which is sometimes the split form
+# (کے لیے) and sometimes the joined form (کیونکہ). It is not
+# "always split". Correct orthography is the criterion, because that is what a
+# reviewer can actually judge.
+#
+# NOON GHUNNA WHEN JOINING
+# Urdu writes noon ghunna ں only at the end of a word. Nasalization in
+# the middle of a word is written with plain noon ن. So joining
+# کیوں کہ gives کیونکہ, not کیوںکہ. The nasal is
+# respelled, never dropped. Tests enforce that a rule may only make this swap
+# when it joins tokens and the ں really was word-final.
+#
+# CATEGORIES
+#   yeh-hamza     ئ where standard orthography has ی
+#   postposition  a pronoun fused to a following postposition
+#   conjunction   a compound conjunction written with the wrong spacing
+#   compound      other fixed compounds
+#
+# Columns: variant<TAB>canonical<TAB>category<TAB>note
+
+variant	canonical	category	note
+# --- yeh-hamza: standard modern Urdu writes these with ی, not ئ ---
+لئے	لیے	yeh-hamza	covers کے لئے and اس لئے in one rule
+چاہئے	چاہیے	yeh-hamza
+کیجئے	کیجیے	yeh-hamza
+دیجئے	دیجیے	yeh-hamza
+لیجئے	لیجیے	yeh-hamza
+سیجئے	سیجیے	yeh-hamza
+بتائیئے	بتائیے	yeh-hamza	doubled yeh-hamza typo
+# --- ke-liye family: the single most common joined spelling in Urdu text ---
+کیلئے	کے لیے	compound
+کیلیے	کے لیے	compound
+کےلیے	کے لیے	compound	missing space only
+کےلئے	کے لیے	compound
+اسلئے	اس لیے	compound
+اسلیے	اس لیے	compound
+اسکےلیے	اس کے لیے	compound
+# --- postposition fused to a pronoun ---
+اسکا	اس کا	postposition
+اسکی	اس کی	postposition
+اسکے	اس کے	postposition
+اسکو	اس کو	postposition
+اسسے	اس سے	postposition
+اسمیں	اس میں	postposition
+اسپر	اس پر	postposition
+اسنے	اس نے	postposition
+انکا	ان کا	postposition
+انکی	ان کی	postposition
+انکے	ان کے	postposition
+انکو	ان کو	postposition
+انمیں	ان میں	postposition
+انسے	ان سے	postposition
+جسکا	جس کا	postposition
+جسکی	جس کی	postposition
+جسکے	جس کے	postposition
+جسکو	جس کو	postposition
+جسمیں	جس میں	postposition
+جسسے	جس سے	postposition
+جنکا	جن کا	postposition
+جنکی	جن کی	postposition
+جنکے	جن کے	postposition
+جنکو	جن کو	postposition
+کسکا	کس کا	postposition
+کسکی	کس کی	postposition
+کسکے	کس کے	postposition
+کسکو	کس کو	postposition
+میرےلیے	میرے لیے	postposition
+اپنےلیے	اپنے لیے	postposition
+# --- compound conjunctions where the joined form is standard ---
+کیوں کہ	کیونکہ	conjunction	joined form is standard
+جب کہ	جبکہ	conjunction	joined form is standard
+تا کہ	تاکہ	conjunction	joined form is standard
+اگر چہ	اگرچہ	conjunction	joined form is standard
+بل کہ	بلکہ	conjunction	joined form is standard
+حالاں کہ	حالانکہ	conjunction	joined form is standard
+# --- fixed compounds where the split form is standard ---
+کیساتھ	کے ساتھ	compound
+کیطرح	کی طرح	compound
+کیوجہ	کی وجہ	compound
+کےبعد	کے بعد	compound
+کےبارے	کے بارے	compound
+کےدوران	کے دوران	compound
+کےمطابق	کے مطابق	compound
+کےخلاف	کے خلاف	compound
+کےساتھ	کے ساتھ	compound

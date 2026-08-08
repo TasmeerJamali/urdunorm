@@ -1,0 +1,18 @@
+# Urdu multiplier and connective words used to build numbers above 99.
+#
+# STATUS: NOT YET REVIEWED BY A NATIVE SPEAKER.
+#
+# Urdu uses the South Asian scale system. Grouping after ہزار is by
+# hundreds, not thousands: لاکھ is 10^5 and کروڑ is 10^7. Writing
+# these as million and billion would be a different language's arithmetic.
+#
+# Columns: key<TAB>word<TAB>note
+key	word	note
+hundred	سو	10^2
+thousand	ہزار	10^3
+lakh	لاکھ	10^5
+crore	کروڑ	10^7
+arab	ارب	10^9
+kharab	کھرب	10^11
+point	اعشاریہ	decimal separator, read before digit-by-digit fraction
+minus	منفی	negative sign
