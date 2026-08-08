@@ -46,6 +46,35 @@ And the same phrase is routinely written with or without an internal space.
 whitespace-separated tokens, so that spelling difference alone scores as two
 errors. This is where most of the gap between published numbers lives.
 
+## Scoring
+
+`wer` and `cer` take a string or a list of strings, normalize both sides under a
+named mode, and pool the result over the corpus.
+
+```python
+from urdunorm import wer, cer, score
+
+wer(references, hypotheses, mode="eval")
+cer(references, hypotheses, mode="eval")
+
+result = score(references, hypotheses, mode="eval")
+result.rate, result.substitutions, result.deletions, result.insertions
+str(result)  # 'WER 12.40% [eval]'
+```
+
+Tokenization is a whitespace split, and the corpus rate is total errors over
+total reference tokens, never the mean of per-utterance rates. Both are stated
+here because leaving them to the caller is how the same model ends up with two
+different published numbers.
+
+There is no dependency on a WER library. Edit distance is thirty lines, and
+inheriting another package's default transform would reintroduce exactly the
+unstated normalization this one removes. The test suite checks agreement with
+`jiwer` where it is installed: WER, CER, and total edit distance match exactly.
+The substitution/deletion/insertion split does not always match, because edit
+distance has several equally optimal alignments and the split is a tie-breaking
+choice rather than a fact.
+
 ## Modes
 
 | Mode | Characters | Diacritics | Punctuation | Digits | Space repair | Latin |

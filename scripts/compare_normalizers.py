@@ -129,12 +129,13 @@ def whisper_basic_normalize(text: str, *, remove_diacritics: bool = False) -> st
 def try_real_whisper_normalizer(*, remove_diacritics: bool) -> object | None:
     """Return the real BasicTextNormalizer if transformers is importable."""
     try:
-        from transformers.models.whisper.english_normalizer import (  # type: ignore[import-not-found]
+        from transformers.models.whisper.english_normalizer import (
             BasicTextNormalizer,
         )
     except ImportError:
         return None
-    return BasicTextNormalizer(remove_diacritics=remove_diacritics)
+    normalizer: object = BasicTextNormalizer(remove_diacritics=remove_diacritics)
+    return normalizer
 
 
 # --------------------------------------------------------------------------------

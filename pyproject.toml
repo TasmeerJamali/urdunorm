@@ -89,7 +89,13 @@ convention = "google"
 python_version = "3.11"
 strict = true
 warn_unreachable = true
-files = ["src/urdunorm", "tests"]
+files = ["src/urdunorm", "tests", "scripts"]
+
+# jiwer is deliberately NOT a dependency. The test suite imports it only to prove
+# that not depending on it costs nothing, and skips when it is absent.
+[[tool.mypy.overrides]]
+module = ["jiwer.*", "transformers.*"]
+ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = "tests.*"

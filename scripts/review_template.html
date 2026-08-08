@@ -87,6 +87,38 @@
   .lede { font-size: 1.05rem; color: var(--ink-soft); max-width: 60ch; margin: 0 0 1.25rem; }
   .lede strong { color: var(--ink); font-weight: 600; }
 
+  ol.steps {
+    counter-reset: step; list-style: none; margin: 1.25rem 0 0; padding: 0;
+    display: grid; gap: .55rem;
+  }
+  ol.steps li {
+    counter-increment: step; position: relative; padding-inline-start: 2.35rem;
+    color: var(--ink-soft); font-size: 1rem;
+  }
+  ol.steps li strong { color: var(--ink); font-weight: 600; }
+  ol.steps li::before {
+    content: counter(step); position: absolute; inset-inline-start: 0; top: .05em;
+    width: 1.65rem; height: 1.65rem; border-radius: 50%;
+    background: var(--accent); color: var(--paper);
+    display: grid; place-items: center; font-size: .8rem; font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) ol.steps li::before { color: #131519; } }
+  :root[data-theme="dark"] ol.steps li::before { color: #131519; }
+  .ur-note {
+    font-family: var(--urdu); direction: rtl; text-align: right;
+    font-size: 1.15rem; line-height: 2.35; color: var(--ink-soft);
+    margin: 1.25rem 0 0; padding: .85rem 1rem;
+    border-inline-end: 3px solid var(--accent); background: var(--card);
+    border-radius: 9px;
+  }
+  .verdicts button .u {
+    display: block; font-family: var(--urdu); font-size: .95rem;
+    line-height: 1.5; font-weight: 400; opacity: .85;
+  }
+  .filerow { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-top: .75rem; }
+  .filerow label { font-size: .85rem; color: var(--ink-soft); }
+  input[type="file"] { font: inherit; font-size: .8rem; color: var(--ink-soft); max-width: 100%; }
   details.how { margin-top: 1rem; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); }
   details.how > summary {
     cursor: pointer; padding: .8rem 1rem; font-weight: 600; font-size: .95rem;
@@ -234,8 +266,21 @@
       asking you for.
     </p>
 
+    <ol class="steps">
+      <li><strong>Go through the items below.</strong> For each one, press
+        <em>Correct</em>, <em>Wrong</em>, or <em>Not sure</em>.</li>
+      <li><strong>Press "Save my answers".</strong> A small file lands in your
+        Downloads folder.</li>
+      <li><strong>Email us that file.</strong> That is all we need.</li>
+    </ol>
+    <p class="ur-note" dir="rtl" lang="ur">
+      یہ صفحہ اردو املا کے قواعد کی جانچ کے لیے ہے۔ ہر اندراج کو
+      درست، غلط، یا غیر یقینی کے طور پر نشان زد کریں۔ آخر میں اپنے
+      جوابات محفوظ کر کے ہمیں بھیج دیں۔
+    </p>
+
     <details class="how">
-      <summary>How to do this</summary>
+      <summary>More detail, and what to do if something goes wrong</summary>
       <div class="body">
         <ul>
           <li>Go through each item and mark it <strong>Correct</strong>, <strong>Wrong</strong>, or <strong>Not sure</strong>.</li>
@@ -243,7 +288,8 @@
           <li>Anything you skip we treat as unreviewed, so skipping is fine too.</li>
           <li>Keyboard: <kbd>1</kbd> correct, <kbd>2</kbd> wrong, <kbd>3</kbd> not sure, on whichever card you last touched.</li>
           <li>Your answers save in this browser as you go. Closing the tab will not lose them.</li>
-          <li>When you are finished, press <strong>Copy results</strong> at the bottom and send us the text.</li>
+          <li>When you are finished, press <strong>Save my answers</strong> and email us the file it saves.</li>
+          <li>You do not need to finish in one sitting. Save the file, and load it back in later with the box at the bottom.</li>
         </ul>
         <p>
           If two spellings look identical on your screen, open
@@ -262,7 +308,7 @@
       <div class="track"><div class="fill" id="fill"></div></div>
       <div class="label" id="progress">0 of 0 reviewed</div>
     </div>
-    <button id="copy" class="primary">Copy results</button>
+    <button id="copy" class="primary">Save my answers</button>
     <button id="reset">Start over</button>
   </div>
 </div>
@@ -316,13 +362,18 @@
   <div class="export">
     <h2>Send us your answers</h2>
     <p>
-      Press the button, then paste into an email or a message. Nothing is uploaded
-      from this page; it stays in your browser until you copy it out.
+      Press <strong>Save my answers</strong> and email us the file. Nothing is
+      uploaded from this page and nothing is sent anywhere; the file goes to your
+      own Downloads folder and stays there until you send it.
     </p>
     <div class="row">
-      <button id="copy2" class="primary">Copy results</button>
-      <button id="download">Download as a file</button>
+      <button id="download" class="primary">Save my answers</button>
+      <button id="copy2">Copy to clipboard instead</button>
       <button id="show">Show the text</button>
+    </div>
+    <div class="filerow">
+      <label for="load">Coming back to finish, or moved to another computer? Load your saved file:</label>
+      <input type="file" id="load" accept=".txt,.tsv,text/plain">
     </div>
     <textarea id="out" hidden readonly aria-label="Review results"></textarea>
   </div>
@@ -364,9 +415,13 @@ function setNote(id, note) {
 
 function verdictButtons(id) {
   const v = get(id).verdict;
-  const opts = [["keep", "Correct"], ["wrong", "Wrong"], ["unsure", "Not sure"]];
-  return `<div class="verdicts">` + opts.map(([key, label]) =>
-    `<button type="button" data-act="verdict" data-id="${esc(id)}" data-v="${key}" aria-pressed="${v === key}">${label}</button>`
+  const opts = [
+    ["keep", "Correct", "درست"],
+    ["wrong", "Wrong", "غلط"],
+    ["unsure", "Not sure", "غیر یقینی"],
+  ];
+  return `<div class="verdicts">` + opts.map(([key, label, urdu]) =>
+    `<button type="button" data-act="verdict" data-id="${esc(id)}" data-v="${key}" aria-pressed="${v === key}">${label}<span class="u" dir="rtl">${urdu}</span></button>`
   ).join("") + `</div>`;
 }
 
@@ -438,7 +493,14 @@ function updateProgress() {
 }
 
 function report() {
-  const lines = ["# urdunorm rule review", "# section\titem\tverdict\tnote", ""];
+  const lines = [
+    "# urdunorm rule review",
+    "# Send this whole file back to us. The block at the end lets us load your",
+    "# answers straight in, and lets you resume if you come back later.",
+    "",
+    "# section\titem\tverdict\tnote",
+    "",
+  ];
   const push = (section, label, id) => {
     const e = get(id);
     if (!e.verdict && !e.note) return;
@@ -451,7 +513,24 @@ function report() {
   const items = allItems();
   const done = items.filter(i => get(i.id).verdict).length;
   lines.push("", `# ${done} of ${items.length} items reviewed`);
+  lines.push("", "# --- do not edit below this line ---");
+  lines.push("#DATA " + JSON.stringify(state));
   return lines.join("\n");
+}
+
+function loadReport(text) {
+  const line = text.split(/\r?\n/).find(l => l.startsWith("#DATA "));
+  if (!line) return false;
+  try {
+    const parsed = JSON.parse(line.slice(6));
+    if (!parsed || typeof parsed !== "object") return false;
+    state = parsed;
+    save();
+    render();
+    return true;
+  } catch (e) {
+    return false;
+  }
 }
 
 function toast(message) {
@@ -500,22 +579,54 @@ document.addEventListener("keydown", event => {
   const map = { "1": "keep", "2": "wrong", "3": "unsure" };
   if (map[event.key] && lastCard) { event.preventDefault(); setVerdict(lastCard, map[event.key]); }
 });
-document.getElementById("copy").addEventListener("click", copyOut);
+function saveFile() {
+  const blob = new Blob([report()], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "urdu-review-answers.txt";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast("Saved to your Downloads folder. Please email us that file.");
+}
+
+document.getElementById("copy").addEventListener("click", saveFile);
 document.getElementById("copy2").addEventListener("click", copyOut);
+document.getElementById("load").addEventListener("change", event => {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    if (loadReport(String(reader.result))) toast("Answers loaded.");
+    else toast("That file does not look like a saved answers file.");
+    event.target.value = "";
+  };
+  reader.readAsText(file);
+});
 document.getElementById("show").addEventListener("click", () => {
   const out = document.getElementById("out");
   out.hidden = !out.hidden;
   out.value = report();
 });
-document.getElementById("download").addEventListener("click", () => {
-  const blob = new Blob([report()], { type: "text/tab-separated-values" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "urdunorm-review.tsv";
-  a.click();
-  URL.revokeObjectURL(a.href);
-  toast("Downloaded urdunorm-review.tsv");
-});
+document.getElementById("download").addEventListener("click", saveFile);
+
+// Browsers do not always allow a page opened straight from disk to remember
+// anything, so warn once rather than let someone lose an hour of work.
+try {
+  localStorage.setItem("urdunorm-probe", "1");
+  localStorage.removeItem("urdunorm-probe");
+} catch (e) {
+  const warning = document.createElement("p");
+  warning.className = "ur-note";
+  warning.dir = "ltr";
+  warning.style.fontFamily = "var(--ui)";
+  warning.style.fontSize = ".95rem";
+  warning.style.lineHeight = "1.5";
+  warning.textContent =
+    "This browser will not let this page remember your answers between visits. " +
+    "Press Save my answers before you close the tab, and use the Load box to " +
+    "pick that file back up.";
+  document.querySelector(".masthead").appendChild(warning);
+}
 document.getElementById("reset").addEventListener("click", () => {
   if (!confirm("Clear every answer you have given on this page?")) return;
   state = {};

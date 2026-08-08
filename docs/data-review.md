@@ -9,8 +9,22 @@ at the end:
 
     https://claude.ai/code/artifact/bb660f9a-bf8b-47a9-97ad-835da5f70d01
 
-It is also a plain file at `docs/review.html` that opens in any browser with no
-install and no network. Regenerate it from the current rule files with:
+It is also a plain file at `docs/review.html`. **No hosting needed**: email the
+file, the reviewer double-clicks it, it opens in their browser and works with the
+network off. When they press *Save my answers* they get
+`urdu-review-answers.txt` in their Downloads folder, and they email that back.
+They never need to send the HTML back, and browsers could not save into it
+anyway.
+
+That answers file is both readable and machine-readable: the table at the top is
+for humans, and a `#DATA` line at the bottom lets the reviewer load their own
+file back in to resume, and lets us ingest it with
+
+    python scripts/apply_review.py urdu-review-answers.txt
+
+which reports the edits the review implies and changes nothing on its own.
+
+Regenerate the page from the current rule files with:
 
     python scripts/build_review_page.py --out docs/review.html
 

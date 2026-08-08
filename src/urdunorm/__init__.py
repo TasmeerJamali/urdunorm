@@ -22,6 +22,7 @@ from __future__ import annotations
 from . import lums
 from .chars import PRESERVED, normalize_chars
 from .digits import integer_to_words, numbers_to_words, unify_digits
+from .metrics import ErrorRate, cer, score, wer
 from .modes import (
     DISPLAY,
     EVAL,
@@ -43,11 +44,13 @@ __all__ = [
     "LUMS_COMPAT",
     "MODES",
     "PRESERVED",
+    "ErrorRate",
     "Mode",
     "Protocol",
     "SpaceRepairer",
     "__version__",
     "apply_protocol",
+    "cer",
     "get_protocol",
     "integer_to_words",
     "lums",
@@ -55,6 +58,8 @@ __all__ = [
     "normalize_chars",
     "numbers_to_words",
     "repair_spaces",
+    "score",
     "tokenize",
     "unify_digits",
+    "wer",
 ]
