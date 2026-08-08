@@ -43,6 +43,10 @@ class Protocol:
         fold_arabic_alef: Fold ``أ إ ٱ`` to plain ``ا``.
         remove_diacritics: Strip harakat, superscript alef, and Quranic marks.
         remove_punctuation: Replace punctuation with a space, delete apostrophes.
+        punctuation_set: Which characters count as punctuation. ``"full"`` is the
+            Urdu and ASCII set in :data:`urdunorm.segment.PUNCTUATION`.
+            ``"lums"`` is the five-character class from the WER We Stand scorer,
+            which notably keeps the Urdu full stop ``۔``.
         unify_digits: Fold the three numeral systems onto one.
         digit_target: ``"ascii"`` or ``"urdu"``.
         numbers_to_words: Rewrite digit runs as Urdu words. Off until the number
@@ -57,6 +61,7 @@ class Protocol:
     fold_arabic_alef: bool = True
     remove_diacritics: bool = False
     remove_punctuation: bool = False
+    punctuation_set: str = "full"
     unify_digits: bool = False
     digit_target: str = "ascii"
     numbers_to_words: bool = False
@@ -112,16 +117,38 @@ DISPLAY: Final = Protocol(
 
 # LUMS-COMPAT
 #
-# Provisional. The fields below encode the reading of the paper recorded in
-# .claude/lums-normalization-notes.md. Two things distinguish it from EVAL as
-# currently understood: no space repair, and no character-level folding beyond
-# what the paper states. Both are the point of the comparison. Do not quietly
-# align this with EVAL to make the two columns agree; a gap between them is the
-# result we are reporting.
+# The symmetric protocol we report our second column under, built to match
+# WER We Stand (COLING 2025) as closely as a symmetric transform can. Every field
+# is justified in the whisp_urdu repo at .claude/lums-normalization-notes.md.
+#
+# Two deliberate differences from EVAL, each a finding rather than a default:
+#
+#   punctuation_set="lums"  Their scorer's punctuation class is five characters,
+#                           r'[،.!\'"]', and does NOT include ۔ U+06D4, the
+#                           Urdu full stop. The mark that actually ends an Urdu
+#                           sentence survives their "remove punctuation".
+#   repair_spaces=False     They do no space repair, while their own error
+#                           analysis names orthographic variation as a top error
+#                           source.
+#
+# We keep character unification here, which they do not do, because without it
+# the mode cannot process Arabic-keyboard text at all. That divergence is
+# recorded in the notes rather than hidden.
+#
+# Do not quietly align this with EVAL to make the two columns agree. The gap
+# between them is the result we are reporting.
+#
+# Two parts of their protocol are NOT here, because they cannot be:
+#   - It is asymmetric, reference filtered differently from hypothesis. See
+#     urdunorm.lums for the faithful reproduction.
+#   - Their WER is a macro-average of per-utterance rates rather than a corpus
+#     rate, worth about four points. That is aggregation, not text, so it lives
+#     in whisp.metrics.
 LUMS_COMPAT: Final = Protocol(
     name="lums-compat",
     remove_diacritics=True,
     remove_punctuation=True,
+    punctuation_set="lums",
     unify_digits=True,
     digit_target="ascii",
     numbers_to_words=False,
@@ -186,7 +213,7 @@ def apply_protocol(text: str, protocol: Protocol) -> str:
     )
 
     if protocol.remove_punctuation:
-        out = segment.strip_punctuation(out)
+        out = segment.strip_punctuation(out, punctuation_set=protocol.punctuation_set)
 
     # Collapse before token work so that punctuation-to-space has not left the
     # tokenizer looking at empty strings.

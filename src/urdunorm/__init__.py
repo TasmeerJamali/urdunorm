@@ -19,6 +19,7 @@ Protocols are data. To report an ablation, copy one and override a field::
 
 from __future__ import annotations
 
+from . import lums
 from .chars import PRESERVED, normalize_chars
 from .digits import integer_to_words, numbers_to_words, unify_digits
 from .modes import (
@@ -49,6 +50,7 @@ __all__ = [
     "apply_protocol",
     "get_protocol",
     "integer_to_words",
+    "lums",
     "normalize",
     "normalize_chars",
     "numbers_to_words",

@@ -46,7 +46,30 @@ def test_longer_tokens_containing_a_variant_are_untouched(token):
 
 def test_repair_fires_on_the_exact_token():
     assert repair_spaces("اسکا گھر") == "اس کا گھر"
-    assert repair_spaces("انکو بتاؤ") == "ان کو بتاؤ"
+    assert repair_spaces("یہ کیلئے ہے") == "یہ کے لیے ہے"
+
+
+def test_homograph_risks_are_not_in_the_shipped_lexicon():
+    """These joined forms are real Urdu words in an unrelated paradigm.
+
+    انکا sits in the انک "ink" paradigm and کسکو in the
+    کسک "pang" paradigm, so a rule rewriting them to
+    ان کا and کس کو would corrupt real text. They are parked in
+    docs/space-merges-candidates.tsv until a native speaker rules on them.
+    """
+    variants = {rule.variant for rule in load_merges()}
+    for risky in ["انکا", "کسکو", "اسنے", "لیکر"]:
+        assert risky not in variants, (
+            f"{risky!r} collides with a real CLE headword and must stay in "
+            "docs/space-merges-candidates.tsv"
+        )
+
+
+def test_proper_nouns_are_not_in_the_shipped_lexicon():
+    """Proper nouns are excluded from space repair, pending a policy decision."""
+    variants = {rule.variant for rule in load_merges()}
+    assert "عبداللہ" not in variants
+    assert "وزیراعظم" not in variants
 
 
 # --------------------------------------------------------------------------------

@@ -56,10 +56,34 @@ def test_lums_compat_differs_from_eval_in_a_stated_way():
         for field in dataclasses.fields(EVAL)
         if getattr(EVAL, field.name) != getattr(LUMS_COMPAT, field.name)
     }
-    assert differences == {"name", "repair_spaces"}, (
+    assert differences == {"name", "repair_spaces", "punctuation_set"}, (
         "lums-compat drifted from its documented definition; update "
         ".claude/lums-normalization-notes.md deliberately or revert"
     )
+    # Both differences are findings about their released scorer, not defaults.
+    assert LUMS_COMPAT.punctuation_set == "lums"
+    assert not LUMS_COMPAT.repair_spaces
+
+
+def test_lums_compat_keeps_the_urdu_full_stop():
+    """Their punctuation class is five characters and ۔ is not one of them.
+
+    So the mark that actually ends an Urdu sentence survives their "remove
+    punctuation" step, and every sentence-final word carries it into the token.
+    """
+    assert normalize("یہ ایک جملہ ہے۔", "lums-compat").endswith("ہے۔")
+    assert normalize("یہ ایک جملہ ہے۔", "eval").endswith("ہے")
+
+
+def test_lums_compat_removes_the_five_characters_it_does_remove():
+    for mark in ["،", ".", "!", "'", '"']:
+        assert mark not in normalize(f"لاہور{mark} کراچی", "lums-compat")
+
+
+def test_lums_compat_keeps_the_question_mark_too():
+    """؟ U+061F is also outside their class."""
+    assert "؟" in normalize("کیا؟", "lums-compat")
+    assert "؟" not in normalize("کیا؟", "eval")
 
 
 def test_with_rejects_unknown_fields():

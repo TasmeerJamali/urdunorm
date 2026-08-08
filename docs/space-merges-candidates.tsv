@@ -1,0 +1,72 @@
+# Space-repair candidates that did NOT clear the bar for shipping.
+#
+# NO CODE READS THIS FILE. It is a staging area for native-speaker review. To
+# promote a row, move it into src/urdunorm/data/space_merges.tsv and drop the
+# extra columns.
+#
+# Why a row is here, not there: either the direction is not settled by evidence,
+# or the joined form collides with a real Urdu word, or the pair is a proper noun.
+#
+# Columns: variant<TAB>canonical<TAB>category<TAB>confidence<TAB>why it is parked
+
+variant	canonical	category	confidence	why parked
+# --- homograph collisions against the CLE Urdu word list -----------------------
+# Each joined form below sits inside an unrelated real paradigm. Verified by
+# printing the CLE neighbourhood. Whole-token matching does not save us here,
+# because the collision IS a whole token.
+انکا	ان کا	postposition	risky	انک "ink" paradigm: انک بندی / انک دار / انکار
+کسکو	کس کو	postposition	risky	کسک "pang" paradigm: کسکنی / کسکنے / کسکوں
+اسنے	اس نے	postposition	risky	collides with a CLE headword
+لیکر	لے کر	compound	risky	CLE headword, sits among لیک / لیکر / لیکسمبرگ / لیکن
+# --- same paradigm as اسکا but never individually measured -------------------
+# اسکا itself is verified (78,698 vs 12) and shipped. These were not
+# measured, and some are plausible loanwords: اسکی could be "ski",
+# اسکیم is "scheme". Measure on our own transcripts before promoting.
+اسکی	اس کی	postposition	unmeasured	possible loanword "ski"
+اسکے	اس کے	postposition	unmeasured
+اسکو	اس کو	postposition	unmeasured
+اسسے	اس سے	postposition	unmeasured
+اسمیں	اس میں	postposition	unmeasured
+اسپر	اس پر	postposition	unmeasured
+انکی	ان کی	postposition	unmeasured	same paradigm as the risky انکا
+انکے	ان کے	postposition	unmeasured
+انکو	ان کو	postposition	unmeasured
+جسکا	جس کا	postposition	unmeasured
+جسکی	جس کی	postposition	unmeasured
+جسکے	جس کے	postposition	unmeasured
+جسکو	جس کو	postposition	unmeasured
+جسمیں	جس میں	postposition	unmeasured
+جنکا	جن کا	postposition	unmeasured
+جنکی	جن کی	postposition	unmeasured
+جنکے	جن کے	postposition	unmeasured
+جنکو	جن کو	postposition	unmeasured
+کسکا	کس کا	postposition	unmeasured
+کسکی	کس کی	postposition	unmeasured
+کسکے	کس کے	postposition	unmeasured
+# --- کی fused, involving ے to ی at the join ---------------------------------
+# The ے-to-ی shift at a join is the medium-confidence pattern. Direction
+# needs a native ruling.
+کیساتھ	کے ساتھ	compound	medium	ے to ی at join
+کیطرح	کی طرح	compound	medium
+کیوجہ	کی وجہ	compound	medium
+# --- verb plus auxiliary: direction flips against every other category ---------
+# ہو گا measures 1,427 spaced against 4,189 joined, so the joined form
+# leads, the opposite of the pronoun cases. And Durrani and Hussain (2010)
+# Table 5 found 30 native speakers split exactly 15 to 15 on whether
+# ہوگی is one word. Needs a systematic decision covering the whole
+# ہوگا / ہوگی / جائے گا family, not one entry.
+ہو گا	ہوگا	compound	needs policy	joined leads 4,189 to 1,427, but speakers split 15/15
+جائے گا	جائیگا	compound	needs policy	survey split 5 one-word to 25 two-word
+# --- loanword and suffix compounds --------------------------------------------
+ٹیلیفون	ٹیلی فون	compound	medium	7,789 spaced vs 102 joined, but Durrani lists it as written either way
+سرمایہکاری	سرمایہ کاری	compound	medium	joined form has 1 hit; barely attested
+مزے دار	مزیدار	compound	low	23 vs 47, a 70-hit total decides it
+# --- proper nouns: recommend excluding from space repair entirely --------------
+# Both are contested by orthogonal evidence, token counts pointing one way and
+# dictionary or Wikipedia titles the other.
+عبداللہ	عبد اللہ	compound	do not enable	عبد اللہ leads 8,572 to 1,652 and is the article title, but عبداللہ is the CLE headword
+وزیراعظم	وزیر اعظم	compound	do not enable	وزیر اعظم leads 4,137 to 661, but Wikipedia redirects the spaced title to the joined one
+# --- a rule we must never write -----------------------------------------------
+# ناک is both the suffix in خطرناک and the free noun "nose", so a
+# productive rule "X ناک to Xناک" would rewrite اس کی ناک.
+# Same for خوش. Every entry must be a lexicalized pair, never a pattern.

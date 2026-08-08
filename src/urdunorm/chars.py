@@ -173,19 +173,38 @@ DIACRITICS: Final[frozenset[str]] = frozenset(
     + _range(0xFE00, 0xFE0F)  # variation selectors
 )
 
-#: Zero-width and bidirectional formatting controls, plus BOM. These carry no
-#: phonemic content and appear in almost every scraped Urdu corpus.
+#: Zero-width and bidirectional formatting controls that are pure noise: they
+#: carry no phonemic content and mark no boundary. Deleted outright.
 #:
-#: Note on ​ ZERO WIDTH SPACE: some corpora use it as a word separator. We
-#: remove it rather than converting it to a space, following the project
-#: reference. The tradeoff is recorded in docs/normalizer-comparison.md.
+#: ZWNJ and ZWSP are deliberately NOT in this set. See
+#: :data:`BOUNDARY_CONTROLS`.
 FORMAT_CONTROLS: Final[frozenset[str]] = frozenset(
-    _range(0x200B, 0x200F)  # ZWSP, ZWNJ, ZWJ, LRM, RLM
+    "‍"  # U+200D ZWJ, a joining hint with no boundary meaning
+    + _range(0x200E, 0x200F)  # LRM, RLM
     + _range(0x202A, 0x202E)  # bidi embedding and override
     + _range(0x2066, 0x2069)  # bidi isolates
     + "﻿"  # BOM / zero width no-break space
     + "­"  # soft hyphen
     + "᠎"  # Mongolian vowel separator, historically zero-width
+)
+
+#: Zero-width controls that occupy the position of a word boundary, so they are
+#: replaced by a space rather than deleted.
+#:
+#: This is a correctness fix, not a nicety. U+200C ZWNJ is used in Urdu exactly
+#: where a compound boundary falls. Deleting it yields the run-together spelling,
+#: replacing it with a space yields the spaced spelling, and the two have
+#: different token counts, which changes the WER denominator. Converting to a
+#: space and then letting the space-repair lexicon decide means ZWNJ-marked,
+#: space-marked, and run-together text all converge on one key.
+#:
+#: Safe to do: the 149,466-entry CLE Urdu word list contains zero U+200C, so no
+#: dictionary headword depends on it and turning it into a space cannot split a
+#: real word in two. U+200B ZERO WIDTH SPACE is included for the same reason and
+#: because its name is not an accident.
+BOUNDARY_CONTROLS: Final[frozenset[str]] = frozenset(
+    "​"  # U+200B ZERO WIDTH SPACE
+    "‌"  # U+200C ZWNJ
 )
 
 #: Removed in every mode, including ``display``. Tatweel is a justification glyph
@@ -226,6 +245,7 @@ def _assert_tables_consistent() -> None:
     for removal_name, removal in (
         ("DIACRITICS", DIACRITICS),
         ("FORMAT_CONTROLS", FORMAT_CONTROLS),
+        ("BOUNDARY_CONTROLS", BOUNDARY_CONTROLS),
         ("ALWAYS_REMOVE", ALWAYS_REMOVE),
     ):
         overlap = removal & PRESERVED
@@ -234,6 +254,12 @@ def _assert_tables_consistent() -> None:
             raise AssertionError(f"{removal_name} removes preserved: {joined}")
     if HAMZA_ABOVE in DIACRITICS or HAMZA_BELOW in DIACRITICS:
         raise AssertionError("hamza carriers must not be in DIACRITICS")
+    both = FORMAT_CONTROLS & BOUNDARY_CONTROLS
+    if both:
+        joined = ", ".join(f"U+{ord(c):04X}" for c in sorted(both))
+        raise AssertionError(
+            f"{joined} is both deleted and turned into a space; pick one"
+        )
 
 
 _assert_tables_consistent()
@@ -247,6 +273,7 @@ _CANONICAL_TABLE: Final = str.maketrans(CANONICAL_MAP)
 _ARABIC_ALEF_TABLE: Final = str.maketrans(ARABIC_ALEF_MAP)
 _DELETE_ALWAYS: Final = str.maketrans(dict.fromkeys(ALWAYS_REMOVE))
 _DELETE_CONTROLS: Final = str.maketrans(dict.fromkeys(FORMAT_CONTROLS))
+_BOUNDARY_TO_SPACE: Final = str.maketrans(dict.fromkeys(BOUNDARY_CONTROLS, " "))
 _DELETE_DIACRITICS: Final = str.maketrans(dict.fromkeys(DIACRITICS))
 
 
@@ -315,8 +342,18 @@ def unify(text: str, *, fold_arabic_alef: bool = True) -> str:
 
 
 def strip_controls(text: str) -> str:
-    """Remove zero-width, bidi, and always-removed characters such as tatweel."""
-    return text.translate(_DELETE_CONTROLS).translate(_DELETE_ALWAYS)
+    """Handle zero-width, bidi, and always-removed characters.
+
+    Noise controls and tatweel are deleted. The two controls that mark a word
+    boundary, ZWNJ and ZWSP, become a space, so the space-repair lexicon can then
+    decide whether the compound is written joined or split. See
+    :data:`BOUNDARY_CONTROLS`.
+    """
+    return (
+        text.translate(_DELETE_CONTROLS)
+        .translate(_BOUNDARY_TO_SPACE)
+        .translate(_DELETE_ALWAYS)
+    )
 
 
 def strip_diacritics(text: str) -> str:

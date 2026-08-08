@@ -169,12 +169,41 @@ def test_tatweel_removed_in_every_mode():
     assert normalize_chars("کــتاب", remove_diacritics=True) == "کتاب"
 
 
-def test_zero_width_and_bidi_controls_removed():
-    for control in ["​", "‌", "‍", "‎", "‏", "﻿"]:
+def test_noise_controls_are_deleted():
+    """ZWJ, bidi marks, and the BOM carry no boundary information."""
+    for control in sorted(chars.FORMAT_CONTROLS):
         raw = f"کتا{control}ب"
         assert normalize_chars(raw, remove_diacritics=True) == "کتاب", (
             f"U+{ord(control):04X} survived"
         )
+
+
+def test_boundary_controls_become_a_space():
+    """ZWNJ and ZWSP mark a word boundary, so they must not be deleted.
+
+    U+200C sits exactly where an Urdu compound boundary falls. Deleting it gives
+    the run-together spelling, turning it into a space gives the spaced spelling,
+    and the two have different token counts, which changes the WER denominator.
+    Converting to a space lets the space-repair lexicon decide.
+    """
+    for control in sorted(chars.BOUNDARY_CONTROLS):
+        raw = f"خوش{control}حال"
+        got = normalize_chars(raw, remove_diacritics=True)
+        assert got == "خوش حال", f"U+{ord(control):04X} gave {got!r}"
+
+
+def test_no_control_is_both_deleted_and_spaced():
+    assert not (chars.FORMAT_CONTROLS & chars.BOUNDARY_CONTROLS)
+
+
+def test_zwnj_converges_with_the_spaced_and_joined_spellings():
+    """The point of the ZWNJ rule: three encodings, one normalized form."""
+    from urdunorm import normalize
+
+    with_zwnj = normalize("کے‌لیے", "eval")
+    spaced = normalize("کے لیے", "eval")
+    joined = normalize("کیلئے", "eval")
+    assert with_zwnj == spaced == joined == "کے لیے"
 
 
 def test_presentation_forms_folded():

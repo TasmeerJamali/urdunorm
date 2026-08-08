@@ -49,6 +49,20 @@ APOSTROPHES: Final[frozenset[str]] = frozenset("'ʼʻ‘’`´")
 _PUNCT_TO_SPACE: Final = str.maketrans(dict.fromkeys(PUNCTUATION - APOSTROPHES, " "))
 _APOSTROPHE_DELETE: Final = str.maketrans(dict.fromkeys(APOSTROPHES))
 
+#: The punctuation class from the WER We Stand scorer, literally ``r'[،.!\'"]'``.
+#:
+#: Five characters, and it does **not** include ``۔`` U+06D4. So the mark that
+#: actually ends an Urdu sentence survives their "remove punctuation" step.
+#: Reproduced rather than corrected, because their published numbers came from
+#: this and not from a fixed version. Their code deletes these rather than
+#: replacing them with a space.
+LUMS_PUNCTUATION: Final[frozenset[str]] = frozenset("،.!'\"")
+
+_LUMS_PUNCT_DELETE: Final = str.maketrans(dict.fromkeys(LUMS_PUNCTUATION))
+
+#: Valid values for ``Protocol.punctuation_set``.
+PUNCTUATION_SETS: Final[frozenset[str]] = frozenset({"full", "lums"})
+
 _WHITESPACE_RE: Final = re.compile(r"\s+")
 
 #: Latin letters, for deciding whether a token is code-switched English.
@@ -80,12 +94,32 @@ def collapse_whitespace(text: str) -> str:
     return _WHITESPACE_RE.sub(" ", text).strip()
 
 
-def strip_punctuation(text: str) -> str:
-    """Replace punctuation with a space and delete apostrophes.
+def strip_punctuation(text: str, *, punctuation_set: str = "full") -> str:
+    """Remove punctuation.
 
-    Whitespace is not collapsed here; call :func:`collapse_whitespace` after.
+    Args:
+        text: Input text.
+        punctuation_set: ``"full"`` replaces the Urdu and ASCII punctuation in
+            :data:`PUNCTUATION` with a space and deletes apostrophes.
+            ``"lums"`` deletes the five characters in
+            :data:`LUMS_PUNCTUATION` and nothing else, reproducing the
+            WER We Stand scorer.
+
+    Returns:
+        Text with punctuation removed. Whitespace is not collapsed here; call
+        :func:`collapse_whitespace` after.
+
+    Raises:
+        ValueError: On an unknown punctuation set.
     """
-    return text.translate(_APOSTROPHE_DELETE).translate(_PUNCT_TO_SPACE)
+    if punctuation_set == "full":
+        return text.translate(_APOSTROPHE_DELETE).translate(_PUNCT_TO_SPACE)
+    if punctuation_set == "lums":
+        return text.translate(_LUMS_PUNCT_DELETE)
+    raise ValueError(
+        f"unknown punctuation_set {punctuation_set!r}, expected one of "
+        f"{sorted(PUNCTUATION_SETS)}"
+    )
 
 
 def tokenize(text: str) -> list[str]:

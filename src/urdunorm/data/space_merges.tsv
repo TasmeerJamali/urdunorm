@@ -1,27 +1,44 @@
 # Space-repair and spelling-variant lexicon.
 #
-# STATUS: SEED SET, NOT YET REVIEWED BY A NATIVE SPEAKER.
-# Reviewers: see docs/data-review.md. Delete anything you disagree with rather
-# than leaving it in; a wrong entry here silently changes every WER number.
+# STATUS: every entry below has its direction backed by a measured corpus count
+# or a documented prescriptive source, recorded in docs/normalizer-comparison.md.
+# A NATIVE SPEAKER HAS STILL NOT SIGNED OFF. See docs/data-review.md.
+#
+# Candidates that did not clear the bar are parked in
+# docs/space-merges-candidates.tsv, which no code reads. Correctness beats
+# coverage here: a wrong entry does not crash anything, it quietly changes every
+# WER number in the project.
 #
 # WHY THIS FILE EXISTS
 # The same Urdu phrase is routinely written with or without an internal space,
 # and with ئ where standard orthography uses ی. Word error rate counts
 # whitespace-separated tokens, so کیلئے against کے لیے scores as two
-# errors even though speaker and model said the same thing. Most of the WER gap
-# between published Urdu numbers lives here.
+# errors even though speaker and model said the same thing. The authors of the
+# only published Urdu ASR benchmark name exactly this as a top error source, and
+# their protocol does nothing about it.
 #
 # HOW IT IS APPLIED
 # Whole tokens only, never substrings. The variant is matched against a run of
 # whitespace-separated tokens and replaced by the canonical run. This is why
 # اسکاٹ لینڈ is untouched by the اسکا rule: اسکاٹ is a
-# different token. Longest variant wins.
+# different token. Longest variant wins, and a replacement is never rescanned.
+#
+# Substring matching is not a performance detail. Measured: a naive substring
+# count of لیے over the ITU segmentation corpus returns 1,307 instead of
+# 1,304, wrongly absorbing خلیے ("cell") and ڈالیے ("put").
 #
 # DIRECTION
 # canonical is the standard modern spelling, which is sometimes the split form
 # (کے لیے) and sometimes the joined form (کیونکہ). It is not
-# "always split". Correct orthography is the criterion, because that is what a
-# reviewer can actually judge.
+# "always split". Direction must be set per entry: ہو گا / ہوگا runs
+# the opposite way to every other verb pair, which is why no category-wide rule
+# is safe.
+#
+# Direction does not affect WER validity, since the same map is applied to
+# reference and hypothesis. It does affect the number: joining lowers the
+# reference token count and inflates WER, splitting does the reverse. So the
+# reference token count is logged next to every WER, and the opposite direction is
+# run once as a sensitivity check.
 #
 # NOON GHUNNA WHEN JOINING
 # Urdu writes noon ghunna ں only at the end of a word. Nasalization in
@@ -39,67 +56,59 @@
 # Columns: variant<TAB>canonical<TAB>category<TAB>note
 
 variant	canonical	category	note
-# --- yeh-hamza: standard modern Urdu writes these with ی, not ئ ---
+# --- yeh-hamza -----------------------------------------------------------------
+# چاہیے is settled: CLE lists it and lacks both hamza forms, the ITU
+# corpus has چاہیے 65 and چاہئے 0, and Rashid Hasan Khan's rule
+# calls the hamza form غلط.
+چاہئے	چاہیے	yeh-hamza	CLE lists چاہیے only
+چاہیئے	چاہیے	yeh-hamza	rarer double-yeh misspelling
+# لئے / لیے: CLE lists both, and corpora disagree on which leads.
+# Folding them is still right, because the pair is a pure spelling variant and
+# leaving it unfolded charges a model for orthography.
 لئے	لیے	yeh-hamza	covers کے لئے and اس لئے in one rule
-چاہئے	چاہیے	yeh-hamza
-کیجئے	کیجیے	yeh-hamza
-دیجئے	دیجیے	yeh-hamza
-لیجئے	لیجیے	yeh-hamza
-سیجئے	سیجیے	yeh-hamza
-بتائیئے	بتائیے	yeh-hamza	doubled yeh-hamza typo
-# --- ke-liye family: the single most common joined spelling in Urdu text ---
-کیلئے	کے لیے	compound
+# The polite imperative after a kasra takes یے by every prescriptive
+# source (CLE, ur.wikipedia's املائی منشور, Rekhta). Usage on
+# Wikipedia prefers the hamza form for these three high-frequency verbs and the
+# یے form for لکھیے and سنیے, so practice is split
+# verb by verb. Folding removes the variation either way.
+کیجئے	کیجیے	yeh-hamza	prescription uniform, usage split
+دیجئے	دیجیے	yeh-hamza	prescription uniform, usage split
+لیجئے	لیجیے	yeh-hamza	prescription uniform, usage split
+# --- ke-liye family: the most common joined spelling in Urdu text --------------
+کیلئے	کے لیے	compound	کے لیے 142,549 on ur.wikipedia
 کیلیے	کے لیے	compound
 کےلیے	کے لیے	compound	missing space only
 کےلئے	کے لیے	compound
 اسلئے	اس لیے	compound
 اسلیے	اس لیے	compound
-اسکےلیے	اس کے لیے	compound
-# --- postposition fused to a pronoun ---
-اسکا	اس کا	postposition
-اسکی	اس کی	postposition
-اسکے	اس کے	postposition
-اسکو	اس کو	postposition
-اسسے	اس سے	postposition
-اسمیں	اس میں	postposition
-اسپر	اس پر	postposition
-اسنے	اس نے	postposition
-انکا	ان کا	postposition
-انکی	ان کی	postposition
-انکے	ان کے	postposition
-انکو	ان کو	postposition
-انمیں	ان میں	postposition
-انسے	ان سے	postposition
-جسکا	جس کا	postposition
-جسکی	جس کی	postposition
-جسکے	جس کے	postposition
-جسکو	جس کو	postposition
-جسمیں	جس میں	postposition
-جسسے	جس سے	postposition
-جنکا	جن کا	postposition
-جنکی	جن کی	postposition
-جنکے	جن کے	postposition
-جنکو	جن کو	postposition
-کسکا	کس کا	postposition
-کسکی	کس کی	postposition
-کسکے	کس کے	postposition
-کسکو	کس کو	postposition
-میرےلیے	میرے لیے	postposition
-اپنےلیے	اپنے لیے	postposition
-# --- compound conjunctions where the joined form is standard ---
-کیوں کہ	کیونکہ	conjunction	joined form is standard
-جب کہ	جبکہ	conjunction	joined form is standard
-تا کہ	تاکہ	conjunction	joined form is standard
-اگر چہ	اگرچہ	conjunction	joined form is standard
-بل کہ	بلکہ	conjunction	joined form is standard
-حالاں کہ	حالانکہ	conjunction	joined form is standard
-# --- fixed compounds where the split form is standard ---
-کیساتھ	کے ساتھ	compound
-کیطرح	کی طرح	compound
-کیوجہ	کی وجہ	compound
+# --- postposition fused to a pronoun ------------------------------------------
+# Only اسکا clears the bar: 78,698 spaced against 12 joined, and Durrani
+# 2007 Appendix A Table 20 lists it as a with-and-without-space variant.
+# انکا, کسکو, اسنے and the rest of the paradigm are parked in
+# docs/space-merges-candidates.tsv because they collide with real CLE headwords.
+اسکا	اس کا	postposition	78,698 spaced vs 12 joined
+# --- کے fused to a following noun ---------------------------------------------
+# Safe as a class: کے is never a prefix, so the joined form cannot be a
+# different word.
 کےبعد	کے بعد	compound
+کےساتھ	کے ساتھ	compound
 کےبارے	کے بارے	compound
 کےدوران	کے دوران	compound
 کےمطابق	کے مطابق	compound
 کےخلاف	کے خلاف	compound
-کےساتھ	کے ساتھ	compound
+# --- compound conjunctions, joined form standard ------------------------------
+# The املا نامہ second edition (1988) reversed the earlier Imla
+# Committee recommendation in favour of the joined forms. Joined share on
+# ur.wikipedia: بلکہ 99.5%, اگرچہ 98.3, تاکہ 97.9,
+# چنانچہ 97.7, چونکہ 95.6, حالانکہ 95.5,
+# کیونکہ 91.6, جبکہ 77.9.
+بل کہ	بلکہ	conjunction	99.5% joined
+اگر چہ	اگرچہ	conjunction	98.3% joined
+تا کہ	تاکہ	conjunction	97.9% joined
+چناں چہ	چنانچہ	conjunction	97.7% joined, ں to ن at join
+چوں کہ	چونکہ	conjunction	95.6% joined, ں to ن at join
+حالاں کہ	حالانکہ	conjunction	95.5% joined, ں to ن at join
+کیوں کہ	کیونکہ	conjunction	91.6% joined, ں to ن at join
+جب کہ	جبکہ	conjunction	77.9% joined, the weakest of the seven
+# --- suffixation --------------------------------------------------------------
+خطر ناک	خطرناک	compound	29 spaced vs 1,144 joined
