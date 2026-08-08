@@ -90,9 +90,22 @@ def test_a_custom_charset_can_be_passed_for_sensitivity_analysis():
     assert lums.normalize_hypothesis("دہو", charset=tiny) == ""
 
 
-def test_charset_is_44_characters():
+def test_dataset_recovered_set_is_44_characters():
     """Recovered by diffing all 471 released raw and cleaned transcriptions."""
-    assert len(lums.RECONSTRUCTED_CHARSET) == 44
+    assert len(lums._RECOVERED_FROM_DATASET) == 44
+
+
+def test_reconstructed_charset_adds_harakat_and_digits():
+    """The recovered set alone is a lower bound; the validated set is wider.
+
+    The dataset diff cannot see characters that never occur in the 471
+    references. Their own notebook proves the five harakat are in chars.json, and
+    adding the eight missing ASCII digits is what closes most of the residual
+    against their published table.
+    """
+    extra = lums.RECONSTRUCTED_CHARSET - lums._RECOVERED_FROM_DATASET
+    assert extra == set("ًَُِّ") | set("023567 89".replace(" ", ""))
+    assert len(lums.RECONSTRUCTED_CHARSET) == 57
 
 
 def test_removed_set_is_18_characters():
@@ -100,7 +113,8 @@ def test_removed_set_is_18_characters():
 
 
 def test_the_two_recovered_sets_are_disjoint():
-    assert not (lums.RECONSTRUCTED_CHARSET & lums.REMOVED_BY_DATASET_CLEANING)
+    """Both come from the same diff, so an overlap means one was misread."""
+    assert not (lums._RECOVERED_FROM_DATASET & lums.REMOVED_BY_DATASET_CLEANING)
 
 
 def test_charset_uses_arabic_yeh_not_farsi_yeh():
@@ -128,9 +142,15 @@ def test_charset_drops_hamza_on_the_line():
     assert "ؤ" in lums.RECONSTRUCTED_CHARSET
 
 
-def test_charset_contains_only_the_two_digits_that_occur():
-    digits = {c for c in lums.RECONSTRUCTED_CHARSET if c.isdigit()}
+def test_only_two_digits_occur_in_their_references():
+    """Which is why the dataset diff alone could not settle the digit question."""
+    digits = {c for c in lums._RECOVERED_FROM_DATASET if c.isdigit()}
     assert digits == {"1", "4"}
+
+
+def test_validated_charset_holds_every_ascii_digit():
+    digits = {c for c in lums.RECONSTRUCTED_CHARSET if c.isdigit()}
+    assert digits == set("0123456789")
 
 
 # --------------------------------------------------------------------------------
@@ -149,6 +169,16 @@ def test_newline_becomes_a_word_boundary_not_a_join():
 
 def test_nbsp_becomes_a_space():
     assert lums.clean_like_released_dataset("ہم نے") == "ہم نے"
+
+
+def test_dataset_cleaning_uses_the_recovered_set_not_the_validated_one():
+    """The dataset cleaning and chars.json are different transforms.
+
+    The released transcription column strips harakat. chars.json keeps them. Using
+    the wider set here would stop reproducing the 471 released rows.
+    """
+    assert "ُ" in lums.RECONSTRUCTED_CHARSET
+    assert "ُ" not in lums._RECOVERED_FROM_DATASET
 
 
 def test_cleaning_removes_the_urdu_full_stop_and_harakat():

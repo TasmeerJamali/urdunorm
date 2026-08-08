@@ -12,10 +12,15 @@ Three things separate this from :mod:`urdunorm.modes`:
    the paper says "both the ground truth and the model predictions".
 2. Its punctuation class is **five characters and does not include the Urdu full
    stop** ``۔`` U+06D4.
-3. The character whitelist their code applies to hypotheses is **not published**.
-   ``src/chars.json`` is missing from their repository and issue #1 asking for it
-   has been open since May 2025. What is here is a reconstruction, and it is
-   labelled as one everywhere it appears.
+3. The character whitelist their code applies to hypotheses is **not shipped**.
+   Their scripts are all published and correct; one data file, ``src/chars.json``,
+   is missing, so ``src/wer.py`` raises ``FileNotFoundError`` as cloned. Issue #1
+   asking for it has been open since May 2025.
+
+   The set here is a reconstruction, but a validated one: supplied to their own
+   unmodified scorer it reproduces their published conversational column to a
+   mean absolute error of 0.046 points, 7 of 17 exact. So their results ARE
+   reproducible, just not out of the box.
 
 Their WER is also a macro-average of per-utterance rates rather than a corpus
 rate, which is worth about four points. That is an aggregation choice, not a text
@@ -53,27 +58,45 @@ _PUNCTUATION_RE: Final = re.compile("[" + re.escape("".join(sorted(PUNCTUATION))
 #: the ``#`` to match, so a bare ``#`` survives.
 _DISFLUENCY_RE: Final = re.compile(r"#\S+")
 
-#: Reconstructed hypothesis whitelist. NOT their ``chars.json``.
-#:
-#: Recovered by diffing all 471 rows of ``raw_transcription`` against
-#: ``transcription`` in the released ``urdu-asr/csalt-voice`` dataset: 44
-#: characters survive that cleaning, 18 are removed.
-#:
-#: This is a **lower bound** on their whitelist, not the whitelist. Their own
-#: notebook subtracts five harakat explicitly, which proves ``chars.json``
-#: contains at least those five as well. The diff is silent about digits 0, 2, 3,
-#: and 5 through 9, about Latin script, and about U+0629, U+06C3, U+0649, U+0643,
-#: U+0647, U+06C0, U+06C2, U+06D3, U+0698, U+0640, U+200C, U+200D, and the
-#: Arabic-Indic digit ranges, because none of those occur in these 471 references.
+#: Characters recovered by diffing all 471 rows of ``raw_transcription`` against
+#: ``transcription`` in the released ``urdu-asr/csalt-voice`` dataset. 44 survive
+#: that cleaning, 18 are removed.
 #:
 #: Note ``ي`` here is U+064A **Arabic** yeh, not U+06CC Farsi yeh. Their
 #: reference text uses both and unifies neither.
-RECONSTRUCTED_CHARSET: Final[frozenset[str]] = frozenset(
+_RECOVERED_FROM_DATASET: Final[frozenset[str]] = frozenset(
     " 14"
     "آؤئابتثجحخدذرزسشصضطظعغفقلمنو"
     "ي"  # U+064A Arabic yeh, present in their references
     "ٹپچڈڑکگںھہی"
     "ے"
+)
+
+#: The five harakat their own ``Data Analysis.ipynb`` subtracts explicitly, which
+#: is evidence that ``chars.json`` contains them.
+_HARAKAT: Final[frozenset[str]] = frozenset("ًَُِّ")
+
+#: ASCII digits. Only ``1`` and ``4`` occur in the 471 references, so the dataset
+#: diff cannot see the rest. Adding them is what closes most of the residual
+#: against the published table.
+_ASCII_DIGITS: Final[frozenset[str]] = frozenset("0123456789")
+
+#: Reconstruction of their ``src/chars.json``, which is missing from their
+#: repository. This is **not** their file, but it is validated against their
+#: published numbers rather than merely guessed.
+#:
+#: Validation: supplying this set to their own unmodified ``src/wer.py``, against
+#: their own released ``outputs/`` and the released dataset, reproduces the
+#: conversational column of Table 3 to a mean absolute error of **0.046 points**,
+#: maximum **0.14**, with **7 of 17 numbers exact to two decimals**. See
+#: ``bin/eval/reproduce_lums.py`` in the whisp_urdu repo.
+#:
+#: Still undetermined, because none of these occur in the 471 references and
+#: adding them does not improve the fit: Latin script, U+0629, U+06C3, U+0649,
+#: U+0643, U+0647, U+06C0, U+06C2, U+06D3, U+0698, U+0640, U+200C, U+200D, and
+#: the Arabic-Indic digit ranges.
+RECONSTRUCTED_CHARSET: Final[frozenset[str]] = (
+    _RECOVERED_FROM_DATASET | _HARAKAT | _ASCII_DIGITS
 )
 
 #: Characters the released dataset's cleaning removed. Kept for the record and
@@ -97,10 +120,12 @@ _WHITESPACE_RE: Final = re.compile(r"\s+")
 def _assert_charsets_disjoint() -> None:
     """Fail at import if the recovered sets overlap.
 
-    They were derived from the same diff, so an overlap means one of the two
-    transcriptions was misread.
+    The recovered set and the removed set come from the same diff, so an overlap
+    means one of the two transcriptions was misread. Only the recovered set is
+    checked: the harakat and digits added on top are deliberately drawn from
+    characters the dataset cleaning removed or never contained.
     """
-    overlap = RECONSTRUCTED_CHARSET & REMOVED_BY_DATASET_CLEANING
+    overlap = _RECOVERED_FROM_DATASET & REMOVED_BY_DATASET_CLEANING
     if overlap:
         joined = ", ".join(f"U+{ord(c):04X}" for c in sorted(overlap))
         raise AssertionError(f"charsets overlap: {joined}")
@@ -184,4 +209,4 @@ def clean_like_released_dataset(text: str) -> str:
     """
     mapped = text.replace("\n", " ").replace(" ", " ")
     collapsed = _WHITESPACE_RE.sub(" ", mapped).strip()
-    return "".join(ch for ch in collapsed if ch in RECONSTRUCTED_CHARSET)
+    return "".join(ch for ch in collapsed if ch in _RECOVERED_FROM_DATASET)

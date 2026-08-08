@@ -103,9 +103,9 @@
       "chars": 991027
     },
     "lums-faithful-hypothesis": {
-      "tokens": 208046,
-      "types": 16506,
-      "chars": 949497
+      "tokens": 209294,
+      "types": 18352,
+      "chars": 971112
     },
     "urduhack": {
       "tokens": 212905,
@@ -120,7 +120,7 @@
     "postposition": 1
   },
   "protocol_mismatch_wer": {
-    "lums-faithful reference vs hypothesis": 0.07396,
+    "lums-faithful reference vs hypothesis": 0.05671,
     "urdunorm-eval both sides": 0.0,
     "urdunorm-eval ref vs lums-compat hyp": 0.03351
   },
@@ -452,12 +452,12 @@
     {
       "pair": "lums-faithful-reference vs lums-faithful-hypothesis",
       "sentences": 10000,
-      "disagreements": 5158,
-      "disagreement_rate": 0.5158,
+      "disagreements": 4191,
+      "disagreement_rate": 0.4191,
       "by_category": {
-        "token count differs": 2606,
-        "different character set": 2479,
-        "preserved character present in lums-faithful-reference, absent in lums-faithful-hypothesis": 73
+        "different character set": 2272,
+        "token count differs": 1838,
+        "preserved character present in lums-faithful-reference, absent in lums-faithful-hypothesis": 81
       },
       "examples": {
         "token count differs": [
@@ -469,7 +469,7 @@
           {
             "input": "- ایپل کمپیوٹرز نے 1،8 ملین بیٹریز کو معیار کی کمی کی وجہ سے واپس منگوا لیا ہے",
             "lums-faithful-reference": "- ایپل کمپیوٹرز نے 18 ملین بیٹریز کو معیار کی کمی کی وجہ سے واپس منگوا لیا ہے",
-            "lums-faithful-hypothesis": "ایپل کمپیوٹرز نے 1 ملین بیٹریز کو معیار کی کمی کی وجہ سے واپس منگوا لیا ہے"
+            "lums-faithful-hypothesis": "ایپل کمپیوٹرز نے 18 ملین بیٹریز کو معیار کی کمی کی وجہ سے واپس منگوا لیا ہے"
           },
           {
             "input": "جغرافیہ ‎(انگریزی: Geography)‎ یونانی زبان کا لفظ ہے",
@@ -477,9 +477,9 @@
             "lums-faithful-hypothesis": "جغرافیہ انگریزی یونانی زبان کا لفظ ہے"
           },
           {
-            "input": "اس کے جنوب میں 1046 کلومیٹر (650 میل) کی ساحلی پٹی ہے جو بحیرہ عرب سے ملتی ہے",
-            "lums-faithful-reference": "اس کے جنوب میں 1046 کلومیٹر (650 میل) کی ساحلی پٹی ہے جو بحیرہ عرب سے ملتی ہے",
-            "lums-faithful-hypothesis": "اس کے جنوب میں 14 کلومیٹر میل کی ساحلی پٹی ہے جو بحیرہ عرب سے ملتی ہے"
+            "input": "پاکستان کی عبوری حکومت ١١ اگست ١٩٤٧ کو تشکیل دی گئی تھی",
+            "lums-faithful-reference": "پاکستان کی عبوری حکومت ١١ اگست ١٩٤٧ کو تشکیل دی گئی تھی",
+            "lums-faithful-hypothesis": "پاکستان کی عبوری حکومت اگست کو تشکیل دی گئی تھی"
           }
         ],
         "different character set": [
@@ -489,19 +489,19 @@
             "lums-faithful-hypothesis": "جس میں زمین اس کی خصوصیات اس کے باشندوں اس کے مظاہر اور اس کے نقوش کا مطالعہ کیا جاتا ہے"
           },
           {
-            "input": "مثلاً سٹرابو جو ایک اطالوی جغرافیہ دان تھا، اس خیال کا مالک تھا کہ سمندر کا پانی ایک بہت بڑے دریا کی طرح کسی ڈھلان پر بند رہتا ہے",
-            "lums-faithful-reference": "مثلاً سٹرابو جو ایک اطالوی جغرافیہ دان تھا اس خیال کا مالک تھا کہ سمندر کا پانی ایک بہت بڑے دریا کی طرح کسی ڈھلان پر بند رہتا ہے",
-            "lums-faithful-hypothesis": "مثلا سٹرابو جو ایک اطالوی جغرافیہ دان تھا اس خیال کا مالک تھا کہ سمندر کا پانی ایک بہت بڑے دریا کی طرح کسی ڈھلان پر بند رہتا ہے"
+            "input": "قرون وسطیٰ میں مسلم ممالک میں اس علم میں بہت پیش رفت ہوئی",
+            "lums-faithful-reference": "قرون وسطیٰ میں مسلم ممالک میں اس علم میں بہت پیش رفت ہوئی",
+            "lums-faithful-hypothesis": "قرون وسطی میں مسلم ممالک میں اس علم میں بہت پیش رفت ہوئی"
           },
           {
-            "input": "مثلاً 200ق م کے قریب، ارسطاطالیس نے مصر کے مشرق و مغرب میں مدوجزر کی لہروں میں تناسب معلوم کرنے پر یہ اعلان کیا کہ بحر اوقیانوس اور بحر ہند آپس میں منسلک ہیں",
-            "lums-faithful-reference": "مثلاً 200ق م کے قریب ارسطاطالیس نے مصر کے مشرق و مغرب میں مدوجزر کی لہروں میں تناسب معلوم کرنے پر یہ اعلان کیا کہ بحر اوقیانوس اور بحر ہند آپس میں منسلک ہیں",
-            "lums-faithful-hypothesis": "مثلا ق م کے قریب ارسطاطالیس نے مصر کے مشرق و مغرب میں مدوجزر کی لہروں میں تناسب معلوم کرنے پر یہ اعلان کیا کہ بحر اوقیانوس اور بحر ہند آپس میں منسلک ہیں"
+            "input": "881,913 مربع کلومیٹر (340,509 مربع میل) کے ساتھ یہ دنیا کا تینتیسواں بڑے رقبے والا ملک ہے",
+            "lums-faithful-reference": "881,913 مربع کلومیٹر (340,509 مربع میل) کے ساتھ یہ دنیا کا تینتیسواں بڑے رقبے والا ملک ہے",
+            "lums-faithful-hypothesis": "881913 مربع کلومیٹر 340509 مربع میل کے ساتھ یہ دنیا کا تینتیسواں بڑے رقبے والا ملک ہے"
           },
           {
-            "input": "اس کے 1700 سال بعد کولمبس نے اس ملک امریکا کو دریافت کیا",
-            "lums-faithful-reference": "اس کے 1700 سال بعد کولمبس نے اس ملک امریکا کو دریافت کیا",
-            "lums-faithful-hypothesis": "اس کے 1 سال بعد کولمبس نے اس ملک امریکا کو دریافت کیا"
+            "input": "اس کے جنوب میں 1046 کلومیٹر (650 میل) کی ساحلی پٹی ہے جو بحیرہ عرب سے ملتی ہے",
+            "lums-faithful-reference": "اس کے جنوب میں 1046 کلومیٹر (650 میل) کی ساحلی پٹی ہے جو بحیرہ عرب سے ملتی ہے",
+            "lums-faithful-hypothesis": "اس کے جنوب میں 1046 کلومیٹر 650 میل کی ساحلی پٹی ہے جو بحیرہ عرب سے ملتی ہے"
           }
         ],
         "preserved character present in lums-faithful-reference, absent in lums-faithful-hypothesis": [

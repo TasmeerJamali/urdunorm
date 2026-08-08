@@ -28,12 +28,18 @@ perfect its transcription.
 | protocol | WER floor for a perfect model |
 |---|---|
 | `urdunorm --mode eval` | **0.000%** |
-| WER We Stand, as their released code applies it | **7.396%** |
+| WER We Stand, as their released code applies it | **5.671%** |
 
-Their protocol charges a flawless transcriber 7.4 WER points. The cause is that
+Their protocol charges a flawless transcriber 5.7 WER points. The cause is that
 their code filters the reference and the hypothesis differently, documented in the
 whisp_urdu repo at `.claude/lums-normalization-notes.md`. On 10,000 sentences the
-two sides of their own pipeline produce different strings **51.6% of the time**.
+two sides of their own pipeline produce different strings **41.9% of the time**.
+
+To be fair to that work: their published numbers do reproduce. Their scripts are
+all released and correct, one data file is missing from the repository, and
+supplying a reconstruction of it recovers their conversational table to a mean
+absolute error of 0.046 points. The 5.7 is a property of the protocol, not a
+failure to replicate it.
 
 Zero for `eval` is not an achievement, it is a design constraint: a symmetric
 protocol has this property by construction. The point is that a protocol can fail
@@ -281,7 +287,7 @@ Whisper's normalizer is the field's default for Urdu and its authors explicitly
 disclaim it for this use. urduhack does not merge aspiration, which is to its
 credit, but it does no punctuation, case, whitespace, or Unicode normalization,
 has two wrong presentation-form buckets, and cannot be imported. The WER We Stand
-protocol charges a perfect model 7.4 points.
+protocol reproduces cleanly but charges a perfect model 5.7 points.
 
 ## Caveats
 
