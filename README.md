@@ -1,5 +1,9 @@
 # urdunorm
 
+[![PyPI](https://img.shields.io/pypi/v/urdunorm)](https://pypi.org/project/urdunorm/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21864104.svg)](https://doi.org/10.5281/zenodo.21864104)
+[![CI](https://github.com/hunzed/urdunorm/actions/workflows/ci.yml/badge.svg)](https://github.com/hunzed/urdunorm/actions/workflows/ci.yml)
+
 Urdu text normalization for ASR evaluation, with explicit and reproducible
 protocols.
 
@@ -142,7 +146,18 @@ only want the normalizer, so it never imports `torch`, `transformers`, or
 
 ## Citing
 
-Not yet published. A DOI will be minted at the first tagged release.
+```bibtex
+@software{urdunorm,
+  title   = {urdunorm: Urdu text normalization for reproducible ASR evaluation},
+  author  = {Hassan Bhatti, Hunzalah},
+  year    = {2026},
+  doi     = {10.5281/zenodo.21864104},
+  url     = {https://github.com/hunzed/urdunorm}
+}
+```
+
+That DOI always resolves to the newest version. For a specific one, take the
+version DOI from its [Zenodo record](https://doi.org/10.5281/zenodo.21864104).
 
 ## License
 
