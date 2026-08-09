@@ -60,8 +60,8 @@ variant	canonical	category	note
 # چاہیے is settled: CLE lists it and lacks both hamza forms, the ITU
 # corpus has چاہیے 65 and چاہئے 0, and Rashid Hasan Khan's rule
 # calls the hamza form غلط.
-چاہئے	چاہیے	yeh-hamza	CLE lists چاہیے only
-چاہیئے	چاہیے	yeh-hamza	rarer double-yeh misspelling
+چاہئے	چاہیے	yeh-hamza	Rekhta headword is چاہیے; reviewer 1 confirmed
+چاہیئے	چاہیے	yeh-hamza	reviewer 1 queried this one, see docs/review-round-1.md
 # لئے / لیے: CLE lists both, and corpora disagree on which leads.
 # Folding them is still right, because the pair is a pure spelling variant and
 # leaving it unfolded charges a model for orthography.
