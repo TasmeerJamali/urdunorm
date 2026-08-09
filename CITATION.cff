@@ -11,8 +11,9 @@ abstract: >-
   notably do-chashmi heh and noon ghunna.
 type: software
 authors:
-  - family-names: Hassan
+  - family-names: Hassan Bhatti
     given-names: Hunzalah
+    orcid: "https://orcid.org/0009-0006-0388-4712"
 license: Apache-2.0
 version: 0.1.0
 repository-code: "https://github.com/hunzed/urdunorm"

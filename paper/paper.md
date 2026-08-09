@@ -9,7 +9,7 @@ tags:
   - Unicode
 authors:
   - name: Hunzalah Hassan Bhatti
-    orcid: 0000-0000-0000-0000
+    orcid: 0009-0006-0388-4712
     affiliation: 1
 affiliations:
   - name: Qatar Computing Research Institute, Hamad Bin Khalifa University, Qatar
