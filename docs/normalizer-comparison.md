@@ -183,7 +183,9 @@ package `__init__` runs first.
 
 So a text normalizer drags in TensorFlow, and the dependency chain is broken. To
 measure urduhack at all, `scripts/compare_normalizers.py` stubs `tf2crf` and
-`tensorflow_addons` before importing. This is precisely why `urdunorm` has zero
+`tensorflow_addons` before importing. Those two were enough here; a different
+environment may need more stubs, since what is being worked around is a
+transitive import chain rather than one bad module. This is precisely why `urdunorm` has zero
 runtime dependencies and a hard rule against importing `torch`, `transformers`,
 or `datasets`.
 
@@ -193,14 +195,21 @@ Concrete cases from the sample:
 
 | input | urdunorm eval | urduhack |
 |---|---|---|
-| `سورۃ الحشر` | `سورہ الحشر` | `سورۃ الحشر` |
-| `دائرۃ المعارف` | `دائرہ المعارف` | `دائرۃ المعارف` |
+| `سورۃ الحشر` | `سورہ الحشر` | `سورۃ الحشر` (their target, not an omission) |
+| `دائرۃ المعارف` | `دائرہ المعارف` | `دائرۃ المعارف` (as above) |
 | `جغرافیہ ‎(انگریزی: Geography)‎` | `جغرافیہ انگریزی geography` | unchanged |
 | `1،8 ملین` | `1 8 ملین` | `1،8 ملین` |
 
-Row by row: `ۃ` U+06C3 is not in its mapping table, so the Arabic-loan
-feminine ending never becomes `ہ`. The U+200E LRM marks survive, along with
-the parentheses and the colon, because `normalize()` does no punctuation or
+Row one is a disagreement, not an omission, and it is worth being precise about
+because it is a claim about someone else's package. `ۃ` U+06C3 **is** in
+urduhack's table, as a target: the entry is `'ۃ': ['ة']`, so urduhack
+normalizes the Arabic-loan feminine ending U+0629 *toward* `ۃ`. urdunorm
+normalizes `ۃ` onward to `ہ`. Two defensible conventions pointing in
+opposite directions, which is exactly the kind of unstated choice this project
+exists to surface. It is not that they forgot a character.
+
+The other rows are omissions. The U+200E LRM marks survive, along with the
+parentheses and the colon, because `normalize()` does no punctuation or
 whitespace work at all. Latin is not lowercased.
 
 ### Behavioural differences, itemized

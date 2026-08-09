@@ -61,8 +61,9 @@ errors.
 
 Existing tools do not close this gap. `urduhack` [@urduhack], the most commonly
 cited Urdu NLP package, performs no punctuation, case, whitespace, or Unicode
-normalization in its `normalize()` entry point, and cannot be imported on current
-Python releases because it loads TensorFlow at package import. The normalizer
+normalization in its `normalize()` entry point, and cannot be imported alongside
+a current Keras, because it loads TensorFlow at package import and reaches a
+module that Keras 3 removed. The normalizer
 shipped with Whisper [@radford2023whisper] is the de facto default for
 non-English evaluation, and its authors explicitly disclaim it: its documented
 procedure replaces every character in Unicode categories M, S and P with a space,
