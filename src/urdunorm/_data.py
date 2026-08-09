@@ -64,6 +64,15 @@ def _rows(
             continue
         if not header_seen:
             header_seen = True
+            # Treating the first non-comment line as the header regardless of
+            # content means a file whose header was deleted silently loses its
+            # first rule. Header columns are ASCII field names, so a line
+            # carrying Urdu is data, not a header.
+            if any("\u0600" <= ch <= "\u06ff" for ch in line):
+                raise DataFileError(
+                    f"{filename}:{lineno}: expected a header row naming the "
+                    f"columns, found what looks like data: {line!r}"
+                )
             continue
         fields = line.split("\t")
         if not minimum <= len(fields) <= expected_columns:
@@ -118,6 +127,11 @@ def load_merges() -> tuple[MergeRule, ...]:
         if not variant or not canonical:
             raise DataFileError(
                 f"space_merges.tsv: empty variant or canonical in {fields!r}"
+            )
+        if not category.strip():
+            raise DataFileError(
+                f"space_merges.tsv: {variant!r} has an empty category, which "
+                "would show up as an unnamed bucket in the attribution report"
             )
         if variant == canonical:
             raise DataFileError(

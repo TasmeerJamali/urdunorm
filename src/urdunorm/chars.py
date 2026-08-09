@@ -1,10 +1,15 @@
-r"""Character-level normalization for Urdu.
+"""Character-level normalization for Urdu.
 
-Everything here operates on codepoints. Rules are written as explicit ``\\uXXXX``
-escapes with the literal glyph in a trailing comment, because Urdu characters that
-must never be merged look identical in most editor fonts. ``ھ`` do-chashmi heh
-and ``ہ`` heh goal are the pair that breaks normalizers; keeping them as
-escapes makes a wrong rule visible in a diff.
+Everything here operates on codepoints. Every rule is a named constant with its
+codepoint in the name or the comment, because the characters that must never be
+merged look identical in most editor fonts: ``ھ`` do-chashmi heh against
+``ہ`` heh goal, and ``ں`` noon ghunna against ``ن``. Naming
+them means a wrong rule reads as ``DO_CHASHMI_HEH: HEH_GOAL`` in a diff rather
+than as two glyphs nobody can tell apart.
+
+The zero-width members of :data:`FORMAT_CONTROLS` and :data:`BOUNDARY_CONTROLS`
+are built from integer ranges for the same reason: they are invisible, so they
+must not be typed as literals.
 
 Pipeline order matters and is fixed:
 
@@ -148,6 +153,26 @@ HAMZA_COMPOSE_MAP: Final[dict[str, str]] = {
     ARABIC_HEH + HAMZA_ABOVE: HEH_GOAL_WITH_HAMZA,  # ه + ٔ -> ۂ
 }
 
+#: Characters a composition rule is allowed to consume, because a real Unicode
+#: composition exists for them: each is a base letter that takes a hamza or a
+#: maddah and becomes a different precomposed letter.
+#:
+#: Everything else in :data:`PRESERVED` has no composition at all. ``ھ``
+#: and ``ں`` in particular are never the base of anything, so a rule that
+#: consumes one is not composing, it is merging.
+COMPOSABLE_BASES: Final[frozenset[str]] = frozenset(
+    {
+        FARSI_YEH,  # ی + ٔ -> ئ
+        ARABIC_YEH,  # ي + ٔ -> ئ
+        ALEF_MAKSURA,  # ى + ٔ -> ئ
+        WAW,  # و + ٔ -> ؤ
+        ALEF,  # ا + ٔ -> أ, ا + ٓ -> آ
+        BARREE_YEH,  # ے + ٔ -> ۓ
+        HEH_GOAL,  # ہ + ٔ -> ۂ
+        ARABIC_HEH,  # ه + ٔ -> ۂ
+    }
+)
+
 # --------------------------------------------------------------------------------
 # Removal sets
 # --------------------------------------------------------------------------------
@@ -241,6 +266,23 @@ def _assert_tables_consistent() -> None:
             if src in PRESERVED:
                 raise AssertionError(
                     f"{table_name} maps preserved character U+{ord(src):04X} away"
+                )
+
+    # HAMZA_COMPOSE_MAP needs its own check, and a different one, because its
+    # keys are sequences. A preserved character may legitimately be consumed
+    # here: ے + ٔ -> ۓ is the entire point of the table. What may
+    # never be consumed is a character that has no composition, and that is
+    # exactly how the ھ -> ہ merge would be smuggled past a
+    # naive check. Omitting this once let a rule turning بھٔائی into
+    # بہائی pass the guard cleanly.
+    for sequence, target in HAMZA_COMPOSE_MAP.items():
+        for char in PRESERVED:
+            consumed = sequence.count(char) - target.count(char)
+            if consumed > 0 and char not in COMPOSABLE_BASES:
+                raise AssertionError(
+                    f"HAMZA_COMPOSE_MAP rule {sequence!r} -> {target!r} consumes "
+                    f"U+{ord(char):04X}, which has no composition and must "
+                    "therefore never be consumed"
                 )
     for removal_name, removal in (
         ("DIACRITICS", DIACRITICS),
@@ -387,10 +429,24 @@ def normalize_chars(
     text = strip_controls(text)
     if remove_diacritics:
         text = strip_diacritics(text)
-    # Second pass: deleting a control or a vowel mark can leave a base letter
-    # adjacent to a hamza that was previously separated, and composing that pair
-    # can produce أ, which then still needs folding. Cheap, and both
-    # steps are idempotent, so running them twice is safe.
-    text = compose_hamza(text)
-    text = unify(text, fold_arabic_alef=fold_arabic_alef)
-    return unicodedata.normalize("NFC", text)
+    # Settle. Deleting a control or a vowel mark can leave a base letter adjacent
+    # to a hamza that was previously separated, and NFC itself reorders combining
+    # marks and can compose a pair that unify() would have folded. Doing one
+    # extra pass is not enough: a final NFC after the last unify can still
+    # manufacture أ or ۀ with nothing left to fold it, which
+    # broke idempotence on presentation-form input. So run to a fixed point.
+    #
+    # Bounded, because a rule set with a cycle in it should fail loudly rather
+    # than spin. Two passes suffice for every input found so far.
+    for _ in range(4):
+        settled = unicodedata.normalize("NFC", text)
+        settled = compose_hamza(settled)
+        settled = unify(settled, fold_arabic_alef=fold_arabic_alef)
+        settled = unicodedata.normalize("NFC", settled)
+        if settled == text:
+            return settled
+        text = settled
+    raise AssertionError(
+        f"character normalization did not settle on {text!r}; the rule tables "
+        "probably contain a cycle"
+    )

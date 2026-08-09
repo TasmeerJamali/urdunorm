@@ -42,7 +42,11 @@ def test_display_is_conservative():
     assert not DISPLAY.remove_punctuation
     assert not DISPLAY.repair_spaces
     assert not DISPLAY.lowercase_latin
-    assert DISPLAY.unify_chars, "display still fixes keyboard variants"
+    # Character unification is not optional and has no flag; display still
+    # fixes keyboard variants.
+    from urdunorm import normalize
+
+    assert normalize("كتاب", "display") == "کتاب"
 
 
 def test_lums_compat_differs_from_eval_in_a_stated_way():

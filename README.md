@@ -85,14 +85,17 @@ choice rather than a fact.
 
 `eval` is the protocol this project reports under.
 
-`display` is for human-facing transcripts. It fixes keyboard variants and nothing
-else.
+`display` is for human-facing transcripts. It fixes keyboard variants, removes
+tatweel and zero-width controls, and folds `أ إ ٱ` to plain `ا`. It keeps
+diacritics, punctuation, digits and case.
 
-`lums-compat` reproduces the preprocessing described in WER We Stand
-(COLING 2025), the only published Urdu ASR benchmark, so numbers can be compared
-against it. It is reimplemented from the paper's description. What the paper
-leaves ambiguous, and what was assumed, is documented in
-[docs/lums-compat.md](docs/lums-compat.md).
+`lums-compat` reproduces the preprocessing of WER We Stand (COLING 2025), the
+only published Urdu ASR benchmark, so numbers can be compared against it. Their
+scoring code is published; one data file it loads is not, so the character
+whitelist here is a reconstruction, validated by feeding it to their own
+unmodified scorer and recovering their published table to a mean absolute error
+of 0.046 points. `urdunorm.lums` carries the faithful asymmetric reproduction,
+and its docstrings record what the paper leaves ambiguous and what we assumed.
 
 Every number this project reports appears twice, once under `eval` and once under
 `lums-compat`. A single-protocol Urdu WER is not a comparable quantity.

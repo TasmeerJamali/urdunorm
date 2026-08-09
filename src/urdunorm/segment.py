@@ -168,10 +168,24 @@ class SpaceRepairer:
         self.rules: Final = rules if rules is not None else load_merges()
         self._by_ngram: dict[tuple[str, ...], tuple[str, ...]] = {}
         self._categories: dict[tuple[str, ...], str] = {}
+        source: dict[tuple[str, ...], str] = {}
         for rule in self.rules:
             key = tuple(rule.variant.split())
             if not key:
                 continue
+            # Rules are keyed by their token tuple, so two variants that differ
+            # only in internal whitespace collapse to the same key and the later
+            # one silently replaces the earlier. The loader's duplicate check
+            # compares raw strings and cannot see it. A lexicon that loses a rule
+            # without saying so is exactly the silent-wrong-number failure this
+            # package exists to prevent, so refuse to build.
+            if key in source and source[key] != rule.variant:
+                raise ValueError(
+                    f"lexicon rules {rule.variant!r} and {source[key]!r} differ "
+                    "only in whitespace, so one would silently shadow the other "
+                    "once tokenized"
+                )
+            source[key] = rule.variant
             self._by_ngram[key] = tuple(rule.canonical.split())
             self._categories[key] = rule.category
         self._max_len: Final = max((len(k) for k in self._by_ngram), default=0)

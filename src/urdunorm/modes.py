@@ -38,9 +38,11 @@ class Protocol:
 
     Attributes:
         name: Identifier reported alongside every metric.
-        unify_chars: Apply the canonical character map. Always on; a mode with
-            this off is not Urdu normalization.
-        fold_arabic_alef: Fold ``أ إ ٱ`` to plain ``ا``.
+        fold_arabic_alef: Fold ``أ إ ٱ`` to plain ``ا``. The core
+            character map is not optional and has no flag: a configuration with
+            Urdu letter unification switched off is not Urdu normalization, and
+            a boolean that silently meant something narrower was worse than no
+            boolean at all.
         remove_diacritics: Strip harakat, superscript alef, and Quranic marks.
         remove_punctuation: Replace punctuation with a space, delete apostrophes.
         punctuation_set: Which characters count as punctuation. ``"full"`` is the
@@ -53,11 +55,13 @@ class Protocol:
             tables are reviewed.
         repair_spaces: Apply the space-repair lexicon.
         lowercase_latin: Lowercase Latin-script tokens.
-        collapse_whitespace: Collapse whitespace runs and strip the ends.
+    Note there is no whitespace-collapsing flag. Collapsing is unconditional:
+    the tokenizer cannot cope with empty tokens, so it is not the caller's to
+    switch off. A field that silently did nothing would be worse, since a
+    protocol is serialised into every results file.
     """
 
     name: str
-    unify_chars: bool = True
     fold_arabic_alef: bool = True
     remove_diacritics: bool = False
     remove_punctuation: bool = False
@@ -67,7 +71,6 @@ class Protocol:
     numbers_to_words: bool = False
     repair_spaces: bool = False
     lowercase_latin: bool = False
-    collapse_whitespace: bool = True
 
     def with_(self, **overrides: object) -> Protocol:
         """Return a copy with fields overridden.
@@ -89,6 +92,17 @@ class Protocol:
         unknown = sorted(set(overrides) - known)
         if unknown:
             raise TypeError(f"unknown protocol fields: {unknown}")
+        # An override that changes nothing must not rename the protocol.
+        # `--mode lums-compat --no-space-repair` is already lums-compat, and
+        # reporting it as lums-compat[repair_spaces=False] puts one protocol in a
+        # results table under two names.
+        overrides = {
+            key: value
+            for key, value in overrides.items()
+            if key == "name" or getattr(self, key) != value
+        }
+        if not overrides:
+            return self
         if "name" not in overrides:
             suffix = "+".join(f"{k}={v}" for k, v in sorted(overrides.items()))
             overrides = {**overrides, "name": f"{self.name}[{suffix}]"}
@@ -190,9 +204,17 @@ def apply_protocol(text: str, protocol: Protocol) -> str:
     The step order is fixed and deliberate:
 
     1. Characters first, so later steps see canonical codepoints.
-    2. Punctuation to spaces, so space repair sees real token boundaries.
-    3. Space repair, on tokens.
-    4. Digits, after space repair so a lexicon entry cannot straddle a number.
+    2. Digits, BEFORE punctuation. This one is load-bearing and was once the
+       other way round. Folding the numeral systems rewrites the Arabic decimal
+       separator U+066B and thousands separator U+066C into ASCII ``.`` and
+       ``,``. If that happens after punctuation has already been removed, the
+       ASCII punctuation it injects survives to the end, and the same number
+       written in two numeral systems stops comparing equal:
+       ``۳٫۵`` came out as ``3.5`` while ``3.5`` came out as ``3 5``,
+       charging a perfect transcriber 66.67 percent on that token and breaking
+       this package's own idempotence property on real text.
+    3. Punctuation to spaces, so space repair sees real token boundaries.
+    4. Space repair, on tokens.
     5. Latin lowercasing.
     6. Whitespace collapse last, since every earlier step can introduce spaces.
 
@@ -209,32 +231,37 @@ def apply_protocol(text: str, protocol: Protocol) -> str:
     out = chars.normalize_chars(
         text,
         remove_diacritics=protocol.remove_diacritics,
-        fold_arabic_alef=protocol.fold_arabic_alef if protocol.unify_chars else False,
+        fold_arabic_alef=protocol.fold_arabic_alef,
     )
+
+    # Digits before punctuation. See the step-order note above: unifying the
+    # numeral systems injects ASCII "." and "," in place of U+066B and U+066C,
+    # and anything injected after the punctuation pass never gets removed.
+    if protocol.unify_digits:
+        out = digits.unify_digits(out, target=protocol.digit_target)
+    if protocol.numbers_to_words:
+        # Spelling out numbers only makes sense on a single numeral system, and
+        # it has to see the grouping commas and the decimal point while they are
+        # still there, otherwise "1,500" has already become "1 500" and reads as
+        # two numbers.
+        out = digits.unify_digits(out, target="ascii")
+        out = digits.numbers_to_words(out)
 
     if protocol.remove_punctuation:
         out = segment.strip_punctuation(out, punctuation_set=protocol.punctuation_set)
 
     # Collapse before token work so that punctuation-to-space has not left the
-    # tokenizer looking at empty strings.
+    # tokenizer looking at empty strings. Unconditional: the tokenizer downstream
+    # cannot cope with empty tokens, so this is not the caller's flag to set.
     out = segment.collapse_whitespace(out)
 
     if protocol.repair_spaces:
         out = segment.repair_spaces(out)
 
-    if protocol.unify_digits:
-        out = digits.unify_digits(out, target=protocol.digit_target)
-    if protocol.numbers_to_words:
-        # Spelling out numbers only makes sense on a single numeral system.
-        out = digits.unify_digits(out, target="ascii")
-        out = digits.numbers_to_words(out)
-
     if protocol.lowercase_latin:
         out = segment.lowercase_latin(out)
 
-    if protocol.collapse_whitespace:
-        out = segment.collapse_whitespace(out)
-    return out
+    return segment.collapse_whitespace(out)
 
 
 def normalize(text: str, mode: str = "eval") -> str:

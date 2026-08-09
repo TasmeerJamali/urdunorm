@@ -9,7 +9,13 @@ permissions:
   contents: read
 
 jobs:
+  # Publishing must not outrun the tests. Without this a GitHub Release ships to
+  # PyPI whether or not lint, types and the suite passed.
+  gate:
+    uses: ./.github/workflows/ci.yml
+
   build:
+    needs: gate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

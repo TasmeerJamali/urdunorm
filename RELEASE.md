@@ -72,8 +72,7 @@ DOI, an OSI licence, and documentation, all of which will be in place.
 Two things reviewers will look for, and where they are:
 
 - Automated tests: `.github/workflows/ci.yml`, matrix over Python 3.9 to 3.13.
-- Community guidelines: **not written yet.** JOSS requires contributing and
-  support guidance. Add `CONTRIBUTING.md` before submitting.
+- Community guidelines: `CONTRIBUTING.md`.
 
 ## What is deliberately not done
 
