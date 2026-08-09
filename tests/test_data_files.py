@@ -295,3 +295,22 @@ def test_comments_and_blank_lines_are_ignored(monkeypatch):
     assert len(rules) == 1
     assert rules[0].variant == "اسکا"
     _data.reset_caches()
+
+
+def test_data_is_a_real_package_not_a_namespace_package():
+    """urdunorm/data must have an __init__.py, or Python 3.9 cannot read it.
+
+    ``importlib.resources.files()`` on 3.9 resolves a package through
+    ``spec.origin``. For a namespace package that is ``None`` and the call raises
+    ``TypeError: expected str, bytes or os.PathLike object, not NoneType``.
+    Newer Pythons handle it, so this only shows up on the oldest supported
+    version, which is exactly the kind of break a matrix exists to catch.
+    """
+    import urdunorm.data
+
+    assert urdunorm.data.__file__ is not None, (
+        "urdunorm/data/__init__.py is missing, so the rule files are "
+        "unreadable on Python 3.9"
+    )
+    assert urdunorm.data.__spec__ is not None
+    assert urdunorm.data.__spec__.origin is not None

@@ -52,6 +52,10 @@ packages = ["src/urdunorm"]
 
 [tool.hatch.build.targets.sdist]
 include = ["src/urdunorm", "tests", "README.md", "LICENSE", "docs"]
+# The corpora are evidence, not package content. They are in git for anyone
+# reproducing docs/grounding.md, but nobody installing the normalizer needs 3 MB
+# of newspaper text.
+exclude = ["docs/news-ur.txt", "docs/sample-ur.txt", "docs/comparison-data.json"]
 
 [tool.ruff]
 line-length = 88

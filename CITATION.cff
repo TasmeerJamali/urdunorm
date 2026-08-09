@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: If you use urdunorm in work you publish, please cite it.
+title: "urdunorm: Urdu text normalization for reproducible ASR evaluation"
+abstract: >-
+  Urdu word error rate is not currently a well-defined quantity. Published
+  numbers for the same model on the same benchmark differ by tens of points,
+  largely because studies normalize text differently and rarely state how.
+  urdunorm fixes the protocol: three named modes, rules in reviewable data files,
+  and word and character error rates that carry the protocol with them. It
+  preserves the phonemic contrasts that Urdu normalizers commonly destroy,
+  notably do-chashmi heh and noon ghunna.
+type: software
+authors:
+  - family-names: Hassan
+    given-names: Hunzalah
+license: Apache-2.0
+version: 0.1.0
+repository-code: "https://github.com/hunzalah/urdunorm"
+keywords:
+  - urdu
+  - text normalization
+  - speech recognition
+  - word error rate
+  - unicode

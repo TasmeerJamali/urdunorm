@@ -1,0 +1,72 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The floor and the ceiling. urdunorm has no runtime dependencies, so
+        # anything that breaks between these is a stdlib change we want to see.
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install
+        run: uv sync --all-groups --python ${{ matrix.python-version }}
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Types
+        run: uv run mypy
+      - name: Tests
+        run: uv run pytest -q
+
+  jiwer-parity:
+    # Proves that not depending on jiwer costs nothing. Separate job so the
+    # main suite never has jiwer on its path.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --all-groups
+      - run: uv pip install jiwer
+      - run: uv run pytest tests/test_metrics.py -q
+
+  no-heavy-deps:
+    # The promise that keeps this package installable by people who only want a
+    # normalizer. A regression here is a design failure, not a test failure.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv build
+      - name: Install the wheel alone and check nothing heavy came with it
+        run: |
+          uv venv --python 3.11 /tmp/clean
+          VIRTUAL_ENV=/tmp/clean uv pip install dist/*.whl
+          /tmp/clean/bin/python - <<'PY'
+          import sys, urdunorm
+          assert urdunorm.normalize("کیلئے", "eval") == "کے لیے"
+          assert urdunorm.wer("ہاں", "ہاں") == 0.0
+          heavy = {"torch", "transformers", "datasets", "numpy", "regex", "jiwer"}
+          pulled = heavy & {m.split(".")[0] for m in sys.modules}
+          assert not pulled, f"urdunorm pulled in {pulled}"
+          print("clean install ok")
+          PY
