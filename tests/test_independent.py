@@ -676,19 +676,6 @@ def test_character_normalization_always_reaches_a_fixed_point():
             )
 
 
-@pytest.mark.xfail(
-    reason=(
-        "DEFECT: numbers_to_words runs after normalize_chars has finished, so "
-        "the words it substitutes are never re-composed. A digit followed by a "
-        "combining hamza puts that hamza on the final و of the inserted word: "
-        "EVAL.with_(numbers_to_words=True) turns '\\u0669\\u0654' into "
-        "'\\u0646\\u0648\\u0654', which is not NFC and composes to 'نؤ' on a "
-        "second pass. Reachable only from malformed input, and the feature is "
-        "documented as experimental and off by default, so the severity is low "
-        "and the invariant break is real."
-    ),
-    strict=False,
-)
 @pytest.mark.parametrize("digit", ["٩", "۹", "9"])
 def test_numbers_to_words_keeps_the_output_nfc_and_idempotent(digit):
     """Guards against a post-character step breaking the NFC invariant.

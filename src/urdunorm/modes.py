@@ -246,6 +246,16 @@ def apply_protocol(text: str, protocol: Protocol) -> str:
         # two numbers.
         out = digits.unify_digits(out, target="ascii")
         out = digits.numbers_to_words(out)
+        # Spelling a number out inserts letters next to whatever surrounded the
+        # digits, and that can create a base-plus-mark pair the character pass
+        # never saw. "۹" followed by a combining hamza became "نو" plus that
+        # hamza, which composes to "نؤ": not NFC, and not idempotent,
+        # breaking two invariants every other protocol holds. Re-settle.
+        out = chars.normalize_chars(
+            out,
+            remove_diacritics=protocol.remove_diacritics,
+            fold_arabic_alef=protocol.fold_arabic_alef,
+        )
 
     if protocol.remove_punctuation:
         out = segment.strip_punctuation(out, punctuation_set=protocol.punctuation_set)
