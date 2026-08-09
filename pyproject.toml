@@ -31,9 +31,9 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/hunzalah/urdunorm"
-Repository = "https://github.com/hunzalah/urdunorm"
-Issues = "https://github.com/hunzalah/urdunorm/issues"
+Homepage = "https://github.com/hunzed/urdunorm"
+Repository = "https://github.com/hunzed/urdunorm"
+Issues = "https://github.com/hunzed/urdunorm/issues"
 
 [project.scripts]
 urdunorm = "urdunorm.cli:main"

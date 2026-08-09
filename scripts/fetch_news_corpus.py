@@ -53,7 +53,7 @@ FEEDS: Final[dict[str, list[str]]] = {
 
 USER_AGENT: Final = (
     "urdunorm-corpus/0.1 (Urdu ASR normalization research; contact via "
-    "github.com/hunzalah/urdunorm)"
+    "github.com/hunzed/urdunorm)"
 )
 
 _LINK_RE: Final = re.compile(

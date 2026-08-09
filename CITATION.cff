@@ -15,7 +15,7 @@ authors:
     given-names: Hunzalah
 license: Apache-2.0
 version: 0.1.0
-repository-code: "https://github.com/hunzalah/urdunorm"
+repository-code: "https://github.com/hunzed/urdunorm"
 keywords:
   - urdu
   - text normalization
