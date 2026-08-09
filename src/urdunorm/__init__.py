@@ -36,7 +36,7 @@ from .modes import (
 )
 from .segment import SpaceRepairer, repair_spaces, tokenize
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "DISPLAY",

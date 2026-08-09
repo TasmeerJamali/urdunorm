@@ -55,6 +55,16 @@ class Protocol:
             tables are reviewed.
         repair_spaces: Apply the space-repair lexicon.
         lowercase_latin: Lowercase Latin-script tokens.
+        zwnj: What to do with ZWNJ U+200C and ZWSP U+200B. ``"space"``,
+            ``"delete"`` or ``"keep"``. These sit exactly where an Urdu compound
+            boundary falls, so the choice changes the token count and therefore
+            the WER denominator. ``eval`` uses ``"space"``: deleting would pick
+            the run-together spelling by fiat, whereas a space lets the reviewed
+            space-repair lexicon decide, so ZWNJ-marked, space-marked and
+            run-together text all converge on one form. Safe because the CLE
+            Urdu word list contains no ZWNJ in 149,466 headwords, so a space
+            cannot split a real word. ``display`` keeps it, since a ZWNJ the
+            author typed is part of how they wrote the word.
     Note there is no whitespace-collapsing flag. Collapsing is unconditional:
     the tokenizer cannot cope with empty tokens, so it is not the caller's to
     switch off. A field that silently did nothing would be worse, since a
@@ -71,6 +81,7 @@ class Protocol:
     numbers_to_words: bool = False
     repair_spaces: bool = False
     lowercase_latin: bool = False
+    zwnj: str = "space"
 
     def with_(self, **overrides: object) -> Protocol:
         """Return a copy with fields overridden.
@@ -122,6 +133,7 @@ EVAL: Final = Protocol(
 
 DISPLAY: Final = Protocol(
     name="display",
+    zwnj="keep",
     remove_diacritics=False,
     remove_punctuation=False,
     unify_digits=False,
@@ -225,6 +237,18 @@ def apply_protocol(text: str, protocol: Protocol) -> str:
     Returns:
         Normalized text.
     """
+    # None is a bug in the caller, not an empty transcript. Returning "" for it
+    # made wer(refs, [None]) report a clean 1.0, which reads as "the model got
+    # everything wrong" rather than "a row of your data is missing". An empty
+    # string is still valid: a model legitimately emits nothing.
+    if text is None:
+        raise TypeError(
+            'normalize() got None. An empty transcript is "", not None; None '
+            "here usually means a missing field in a manifest or a hypothesis "
+            "file, and silently scoring it as a total miss would hide that."
+        )
+    if not isinstance(text, str):
+        raise TypeError(f"normalize() expects str, got {type(text).__name__}")
     if not text:
         return ""
 
@@ -232,6 +256,7 @@ def apply_protocol(text: str, protocol: Protocol) -> str:
         text,
         remove_diacritics=protocol.remove_diacritics,
         fold_arabic_alef=protocol.fold_arabic_alef,
+        zwnj=protocol.zwnj,
     )
 
     # Digits before punctuation. See the step-order note above: unifying the

@@ -213,24 +213,23 @@ FORMAT_CONTROLS: Final[frozenset[str]] = frozenset(
     + "᠎"  # Mongolian vowel separator, historically zero-width
 )
 
-#: Zero-width controls that occupy the position of a word boundary, so they are
-#: replaced by a space rather than deleted.
+#: U+200C ZWNJ, the one zero-width control that carries meaning in Urdu. It sits
+#: exactly where a compound boundary falls, so what happens to it changes the
+#: token count and therefore the WER denominator. That makes it a protocol
+#: decision rather than a fixed rule, so ``Protocol.zwnj`` chooses: turn it into
+#: a space and let the reviewed lexicon decide, delete it and take the
+#: run-together spelling, or keep it.
 #:
-#: This is a correctness fix, not a nicety. U+200C ZWNJ is used in Urdu exactly
-#: where a compound boundary falls. Deleting it yields the run-together spelling,
-#: replacing it with a space yields the spaced spelling, and the two have
-#: different token counts, which changes the WER denominator. Converting to a
-#: space and then letting the space-repair lexicon decide means ZWNJ-marked,
-#: space-marked, and run-together text all converge on one key.
-#:
-#: Safe to do: the 149,466-entry CLE Urdu word list contains zero U+200C, so no
-#: dictionary headword depends on it and turning it into a space cannot split a
-#: real word in two. U+200B ZERO WIDTH SPACE is included for the same reason and
-#: because its name is not an accident.
-BOUNDARY_CONTROLS: Final[frozenset[str]] = frozenset(
-    "​"  # U+200B ZERO WIDTH SPACE
-    "‌"  # U+200C ZWNJ
-)
+#: Safe to turn into a space: the 149,466-entry CLE Urdu word list contains no
+#: ZWNJ at all, so no dictionary headword depends on one and a space cannot split
+#: a real word in two.
+BOUNDARY_CONTROLS: Final[frozenset[str]] = frozenset("\u200c")
+
+#: U+200B ZERO WIDTH SPACE is not a joiner and carries no lexical meaning. Its
+#: name is not an accident: it is a line-break opportunity, so it is whitespace
+#: and is treated as such in every mode. Grouping it with ZWNJ meant a line
+#: containing only a ZWSP did not normalize to the empty string in ``display``.
+ZERO_WIDTH_SPACE: Final[frozenset[str]] = frozenset("\u200b")
 
 #: Removed in every mode, including ``display``. Tatweel is a justification glyph
 #: with no reading; keeping it would make ``کــتاب`` a different word from
@@ -288,6 +287,7 @@ def _assert_tables_consistent() -> None:
         ("DIACRITICS", DIACRITICS),
         ("FORMAT_CONTROLS", FORMAT_CONTROLS),
         ("BOUNDARY_CONTROLS", BOUNDARY_CONTROLS),
+        ("ZERO_WIDTH_SPACE", ZERO_WIDTH_SPACE),
         ("ALWAYS_REMOVE", ALWAYS_REMOVE),
     ):
         overlap = removal & PRESERVED
@@ -316,6 +316,7 @@ _ARABIC_ALEF_TABLE: Final = str.maketrans(ARABIC_ALEF_MAP)
 _DELETE_ALWAYS: Final = str.maketrans(dict.fromkeys(ALWAYS_REMOVE))
 _DELETE_CONTROLS: Final = str.maketrans(dict.fromkeys(FORMAT_CONTROLS))
 _BOUNDARY_TO_SPACE: Final = str.maketrans(dict.fromkeys(BOUNDARY_CONTROLS, " "))
+_ZWSP_TO_SPACE: Final = str.maketrans(dict.fromkeys(ZERO_WIDTH_SPACE, " "))
 _DELETE_DIACRITICS: Final = str.maketrans(dict.fromkeys(DIACRITICS))
 
 
@@ -383,19 +384,50 @@ def unify(text: str, *, fold_arabic_alef: bool = True) -> str:
     return text
 
 
-def strip_controls(text: str) -> str:
+_BOUNDARY_DELETE: Final = str.maketrans(dict.fromkeys(BOUNDARY_CONTROLS))
+
+#: Valid values for ``Protocol.zwnj``.
+ZWNJ_POLICIES: Final[frozenset[str]] = frozenset({"space", "delete", "keep"})
+
+
+def strip_controls(text: str, *, zwnj: str = "space") -> str:
     """Handle zero-width, bidi, and always-removed characters.
 
-    Noise controls and tatweel are deleted. The two controls that mark a word
-    boundary, ZWNJ and ZWSP, become a space, so the space-repair lexicon can then
-    decide whether the compound is written joined or split. See
-    :data:`BOUNDARY_CONTROLS`.
+    Noise controls and tatweel are always deleted. ZWNJ U+200C is a real choice,
+    because it marks an Urdu compound boundary, so the caller makes it:
+
+    ``space``
+        Becomes a space, then the space-repair lexicon decides whether the
+        compound is written joined or split. What ``eval`` uses.
+
+    U+200B ZERO WIDTH SPACE is not covered by this policy. It is whitespace by
+    name and by function, so it always becomes a space.
+    ``delete``
+        Vanishes, which picks the run-together spelling.
+    ``keep``
+        Left in place. What ``display`` uses, because a ZWNJ the author typed is
+        part of how they wrote the word.
+
+    Args:
+        text: Input text.
+        zwnj: One of :data:`ZWNJ_POLICIES`.
+
+    Returns:
+        Text with controls handled.
+
+    Raises:
+        ValueError: On an unknown policy.
     """
-    return (
-        text.translate(_DELETE_CONTROLS)
-        .translate(_BOUNDARY_TO_SPACE)
-        .translate(_DELETE_ALWAYS)
-    )
+    out = text.translate(_DELETE_CONTROLS).translate(_ZWSP_TO_SPACE)
+    if zwnj == "space":
+        out = out.translate(_BOUNDARY_TO_SPACE)
+    elif zwnj == "delete":
+        out = out.translate(_BOUNDARY_DELETE)
+    elif zwnj != "keep":
+        raise ValueError(
+            f"unknown zwnj policy {zwnj!r}, expected one of {sorted(ZWNJ_POLICIES)}"
+        )
+    return out.translate(_DELETE_ALWAYS)
 
 
 def strip_diacritics(text: str) -> str:
@@ -411,6 +443,7 @@ def normalize_chars(
     *,
     remove_diacritics: bool,
     fold_arabic_alef: bool = True,
+    zwnj: str = "space",
 ) -> str:
     """Run the full character pipeline in the fixed order.
 
@@ -418,6 +451,7 @@ def normalize_chars(
         text: Raw input.
         remove_diacritics: True for ``eval``, False for ``display``.
         fold_arabic_alef: See :func:`unify`.
+        zwnj: See :func:`strip_controls`.
 
     Returns:
         Character-normalized text. Whitespace and punctuation are untouched here.
@@ -426,7 +460,7 @@ def normalize_chars(
     text = fold_presentation_forms(text)
     text = compose_hamza(text)
     text = unify(text, fold_arabic_alef=fold_arabic_alef)
-    text = strip_controls(text)
+    text = strip_controls(text, zwnj=zwnj)
     if remove_diacritics:
         text = strip_diacritics(text)
     # Settle. Deleting a control or a vowel mark can leave a base letter adjacent

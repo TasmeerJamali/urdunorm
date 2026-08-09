@@ -33,7 +33,7 @@ is in the whisp_urdu repo at ``.claude/lums-normalization-notes.md``.
 from __future__ import annotations
 
 import re
-from typing import Final
+from typing import Final, Optional
 
 #: The literal punctuation class from ``src/wer.py``: ``pattern = r'[،.!\\'"]'``.
 #:
@@ -154,7 +154,7 @@ def normalize_reference(text: str) -> str:
     return _WHITESPACE_RE.sub(" ", _PUNCTUATION_RE.sub("", text)).strip()
 
 
-def normalize_hypothesis(text: str, *, charset: frozenset[str] | None = None) -> str:
+def normalize_hypothesis(text: str, *, charset: Optional[frozenset[str]] = None) -> str:
     """Reproduce their hypothesis-side preprocessing.
 
     From ``src/wer.py``: remove ``#``-marked disfluencies, then delete every

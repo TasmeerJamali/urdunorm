@@ -39,6 +39,33 @@ jobs:
       - name: Tests
         run: uv run pytest -q
 
+  oldest-python-api:
+    # The matrix already runs the suite on 3.9, and it still missed this: mypy
+    # is pinned to 3.11, and `X | None` in an annotation is only a problem when
+    # something EVALUATES it. get_type_hints does, and so does every tool that
+    # builds a schema from a dataclass. ErrorRate.mode was unusable on 3.9 with
+    # a green matrix.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv build
+      - name: Public API must survive introspection on the oldest supported Python
+        run: |
+          uv venv --python 3.9 /tmp/old
+          VIRTUAL_ENV=/tmp/old uv pip install dist/*.whl
+          /tmp/old/bin/python - <<'PY'
+          import typing, dataclasses, inspect, urdunorm
+          for name in urdunorm.__all__:
+              obj = getattr(urdunorm, name)
+              if dataclasses.is_dataclass(obj) or inspect.isclass(obj):
+                  typing.get_type_hints(obj)
+              elif inspect.isfunction(obj):
+                  typing.get_type_hints(obj)
+          assert urdunorm.normalize("کیلئے", "eval") == "کے لیے"
+          print("public API introspects cleanly on 3.9")
+          PY
+
   jiwer-parity:
     # Proves that not depending on jiwer costs nothing. Separate job so the
     # main suite never has jiwer on its path.

@@ -40,7 +40,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Union
+from typing import Optional, Union
 
 from .modes import Protocol, apply_protocol, get_protocol
 
@@ -69,7 +69,7 @@ class ErrorRate:
     insertions: int
     reference_length: int
     utterances: int
-    mode: str | None
+    mode: Optional[str]
     unit: str
 
     @property
@@ -135,9 +135,9 @@ def _score(
     reference: TextOrTexts,
     hypothesis: TextOrTexts,
     *,
-    mode: str | None,
+    mode: Optional[str],
     unit: str,
-    protocol: Protocol | None = None,
+    protocol: Optional[Protocol] = None,
 ) -> ErrorRate:
     references = _as_list(reference)
     hypotheses = _as_list(hypothesis)
@@ -151,6 +151,15 @@ def _score(
     if resolved is None and mode:
         resolved = get_protocol(mode)
     name = resolved.name if resolved is not None else None
+
+    for label, values in (("reference", references), ("hypothesis", hypotheses)):
+        for index, value in enumerate(values):
+            if not isinstance(value, str):
+                raise TypeError(
+                    f"{label} at index {index} is {type(value).__name__}, not str. "
+                    "A missing row scored as a total miss looks like a bad model "
+                    "rather than bad data."
+                )
 
     subs = dels = ins = length = 0
     for raw_ref, raw_hyp in zip(references, hypotheses):
@@ -184,8 +193,8 @@ def score(
     reference: TextOrTexts,
     hypothesis: TextOrTexts,
     *,
-    mode: str | None = "eval",
-    protocol: Protocol | None = None,
+    mode: Optional[str] = "eval",
+    protocol: Optional[Protocol] = None,
 ) -> ErrorRate:
     """Normalize both sides and return the full word-level breakdown.
 
@@ -211,8 +220,8 @@ def wer(
     reference: TextOrTexts,
     hypothesis: TextOrTexts,
     *,
-    mode: str | None = "eval",
-    protocol: Protocol | None = None,
+    mode: Optional[str] = "eval",
+    protocol: Optional[Protocol] = None,
 ) -> float:
     """Word error rate, with normalization applied.
 
@@ -236,8 +245,8 @@ def cer(
     reference: TextOrTexts,
     hypothesis: TextOrTexts,
     *,
-    mode: str | None = "eval",
-    protocol: Protocol | None = None,
+    mode: Optional[str] = "eval",
+    protocol: Optional[Protocol] = None,
 ) -> float:
     """Character error rate, with normalization applied.
 

@@ -158,3 +158,71 @@ def test_protocol_is_json_serializable():
 
     payload = json.dumps(dataclasses.asdict(EVAL), ensure_ascii=False)
     assert json.loads(payload)["name"] == "eval"
+
+
+# --------------------------------------------------------------------------------
+# 0.1.1: None is an error, and ZWNJ is a stated protocol choice
+# --------------------------------------------------------------------------------
+
+
+def test_none_raises_rather_than_scoring_as_a_total_miss():
+    """Guards against a missing manifest field looking like a bad model.
+
+    normalize(None) used to return "", so wer(refs, [None]) reported a clean 1.0.
+    That reads as "the model got this utterance entirely wrong" when the truth is
+    "a row of your data is missing", and the two call for opposite responses.
+    """
+    from urdunorm import wer
+
+    with pytest.raises(TypeError, match="got None"):
+        normalize(None)  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match="not str"):
+        wer(["ہاں"], [None])  # type: ignore[list-item]
+    with pytest.raises(TypeError, match="expects str"):
+        normalize(42)  # type: ignore[arg-type]
+
+
+def test_empty_string_stays_valid():
+    """A model legitimately emits nothing; that is data, not an error."""
+    for mode in MODES:
+        assert normalize("", mode) == ""
+    from urdunorm import wer
+
+    assert wer(["ہاں"], [""]) == 1.0
+
+
+def test_zwnj_is_a_protocol_field_not_a_hidden_rule():
+    """Guards against the ZWNJ choice being invisible in a reported protocol.
+
+    U+200C sits where an Urdu compound boundary falls, so what happens to it
+    changes the token count and therefore the WER denominator. A choice that
+    moves the denominator has to appear in --show-protocol.
+    """
+    import dataclasses
+
+    assert "zwnj" in dataclasses.asdict(EVAL)
+    assert EVAL.zwnj == "space"
+    assert DISPLAY.zwnj == "keep"
+
+
+def test_each_zwnj_policy_does_what_it_says():
+    joined = "خوش‌حال"
+    assert apply_protocol(joined, EVAL) == "خوش حال"
+    assert apply_protocol(joined, EVAL.with_(zwnj="delete")) == "خوشحال"
+    assert apply_protocol(joined, DISPLAY) == joined
+
+
+def test_an_unknown_zwnj_policy_is_rejected():
+    with pytest.raises(ValueError, match="unknown zwnj policy"):
+        apply_protocol("ہاں", EVAL.with_(zwnj="ignore"))
+
+
+def test_zero_width_space_is_whitespace_in_every_mode():
+    """ZWSP is not ZWNJ. Its name is not an accident.
+
+    Grouping the two meant display kept a ZWSP, so a line containing only one did
+    not normalize to the empty string.
+    """
+    for mode in MODES:
+        assert normalize("​", mode) == ""
+        assert normalize("خوش​حال", mode) == "خوش حال"

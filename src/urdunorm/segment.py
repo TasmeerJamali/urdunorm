@@ -13,7 +13,7 @@ would rewrite ``اسکاٹ لینڈ`` into ``اس کاٹ لینڈ``.
 from __future__ import annotations
 
 import re
-from typing import Final
+from typing import Final, Optional
 
 from ._data import MergeRule, load_merges
 
@@ -158,7 +158,7 @@ class SpaceRepairer:
         rules: The loaded lexicon, longest variant first.
     """
 
-    def __init__(self, rules: tuple[MergeRule, ...] | None = None) -> None:
+    def __init__(self, rules: Optional[tuple[MergeRule, ...]] = None) -> None:
         """Build the matcher.
 
         Args:
