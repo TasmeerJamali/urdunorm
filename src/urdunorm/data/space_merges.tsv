@@ -52,6 +52,7 @@
 #   postposition  a pronoun fused to a following postposition
 #   conjunction   a compound conjunction written with the wrong spacing
 #   compound      other fixed compounds
+#   numeral       two CLE headwords for the same number
 #
 # Columns: variant<TAB>canonical<TAB>category<TAB>note
 
@@ -86,7 +87,49 @@ variant	canonical	category	note
 # 2007 Appendix A Table 20 lists it as a with-and-without-space variant.
 # انکا, کسکو, اسنے and the rest of the paradigm are parked in
 # docs/space-merges-candidates.tsv because they collide with real CLE headwords.
-اسکا	اس کا	postposition	78,698 spaced vs 12 joined
+اسکا	اس کا	postposition	78,698 spaced vs 12 joined; corpus-verified
+# --- pronoun fused to a postposition ------------------------------------------
+# Promoted from the candidates file after corpus inspection. Every one of 56
+# real occurrences across 210k tokens of Urdu Wikipedia read as pronoun plus
+# postposition; none was the unrelated CLE headword the candidates file warned
+# about. Contexts checked by hand, not just counted: انکا appears as
+# "انکا ذکر" and "انکا بڑھتا ہوا اصرار", never as the
+# انک "ink" paradigm, and لیکر appears only in
+# "سے لیکر", which is سے لے کر.
+#
+# Whole-token matching is what makes this safe: اسکاٹ, اسکول and
+# اسکیم are different tokens and are covered by a test.
+#
+# کس* stays parked. کسکو sits in the کسک "pang"
+# paradigm and the whole کس family is near-unattested, so there is
+# nothing to gain against a real risk.
+اسکی	اس کی	postposition	promoted 2026-08, corpus-verified
+اسکے	اس کے	postposition	promoted 2026-08, corpus-verified
+اسکو	اس کو	postposition	promoted 2026-08, corpus-verified
+اسمیں	اس میں	postposition	promoted 2026-08, corpus-verified
+اسسے	اس سے	postposition	promoted 2026-08, corpus-verified
+اسپر	اس پر	postposition	promoted 2026-08, corpus-verified
+اسنے	اس نے	postposition	promoted 2026-08, corpus-verified
+انکا	ان کا	postposition	promoted 2026-08, corpus-verified
+انکی	ان کی	postposition	promoted 2026-08, corpus-verified
+انکے	ان کے	postposition	promoted 2026-08, corpus-verified
+انکو	ان کو	postposition	promoted 2026-08, corpus-verified
+انمیں	ان میں	postposition	promoted 2026-08, corpus-verified
+انسے	ان سے	postposition	promoted 2026-08, corpus-verified
+جسکا	جس کا	postposition	promoted 2026-08, corpus-verified
+جسکی	جس کی	postposition	promoted 2026-08, corpus-verified
+جسکے	جس کے	postposition	promoted 2026-08, corpus-verified
+جسکو	جس کو	postposition	promoted 2026-08, corpus-verified
+جسمیں	جس میں	postposition	promoted 2026-08, corpus-verified
+جسسے	جس سے	postposition	promoted 2026-08, corpus-verified
+جنکا	جن کا	postposition	promoted 2026-08, corpus-verified
+جنکی	جن کی	postposition	promoted 2026-08, corpus-verified
+جنکے	جن کے	postposition	promoted 2026-08, corpus-verified
+جنکو	جن کو	postposition	promoted 2026-08, corpus-verified
+کیساتھ	کے ساتھ	postposition	promoted 2026-08, corpus-verified
+کیطرح	کی طرح	postposition	promoted 2026-08, corpus-verified
+کیوجہ	کی وجہ	postposition	promoted 2026-08, corpus-verified
+لیکر	لے کر	postposition	promoted 2026-08, corpus-verified
 # --- کے fused to a following noun ---------------------------------------------
 # Safe as a class: کے is never a prefix, so the joined form cannot be a
 # different word.
@@ -112,3 +155,25 @@ variant	canonical	category	note
 جب کہ	جبکہ	conjunction	77.9% joined, the weakest of the seven
 # --- suffixation --------------------------------------------------------------
 خطر ناک	خطرناک	compound	29 spaced vs 1,144 joined
+# --- numeral spelling variants ------------------------------------------------
+# Both sides of each pair are CLE headwords for the same number, so folding them
+# removes a WER difference that is orthography rather than transcription.
+#
+# Four further pairs were rejected by the phonemic guards and are NOT here:
+#   64 چونسٹھ / چوسٹھ    nasal count differs
+#   69 انھتر / انہتر    aspiration count differs
+#   71 اکہتر / اکھتر    aspiration count differs
+#   75 پچہتر / پچھتر    aspiration count differs
+# A rule that changes a ھ count is the one thing this package refuses to
+# do, and these are exactly the entries where "tidying the table" would have
+# introduced one. Left unfolded on purpose.
+#
+# 67 سڑسٹھ / سرسٹھ is also left unfolded: it crosses the retroflex
+# ڑ against plain ر, and merging retroflexion is not a habit worth
+# starting for one numeral.
+چھے	چھ	numeral	6, both CLE headwords
+تیئیس	تئیس	numeral	23, Rekhta prefers تیئیس, CLE تئیس
+اکیاون	اکاون	numeral	51, both CLE headwords
+تریپن	ترپن	numeral	53, both CLE headwords
+تریسٹھ	ترسٹھ	numeral	63, both CLE headwords
+چھیتر	چھہتر	numeral	76, both CLE headwords

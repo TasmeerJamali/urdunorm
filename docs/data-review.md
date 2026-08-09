@@ -28,6 +28,11 @@ Regenerate the page from the current rule files with:
 
     python scripts/build_review_page.py --out docs/review.html
 
+Where human review has not reached, the rules are grounded in sources instead:
+the CLE Urdu Word List from UET Lahore, 127k words of Pakistani news, and the
+Rekhta Dictionary. See [grounding.md](grounding.md) for which source settled
+what, and [review-round-1.md](review-round-1.md) for the first human round.
+
 The rest of this document is the same material for anyone who would rather edit
 the TSVs directly.
 

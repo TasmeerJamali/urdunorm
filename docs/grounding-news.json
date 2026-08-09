@@ -1,0 +1,657 @@
+{
+  "corpus": "docs/news-ur.txt",
+  "lines": 2952,
+  "tokens": 127585,
+  "shipped": [
+    {
+      "variant": "حالاں کہ",
+      "canonical": "حالانکہ",
+      "category": "conjunction",
+      "extra": "95.5% joined, ں to ن at join",
+      "variant_count": 0,
+      "canonical_count": 8,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "خطر ناک",
+      "canonical": "خطرناک",
+      "category": "compound",
+      "extra": "29 spaced vs 1,144 joined",
+      "variant_count": 0,
+      "canonical_count": 13,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "چناں چہ",
+      "canonical": "چنانچہ",
+      "category": "conjunction",
+      "extra": "97.7% joined, ں to ن at join",
+      "variant_count": 0,
+      "canonical_count": 0,
+      "status": "neither attested"
+    },
+    {
+      "variant": "کیوں کہ",
+      "canonical": "کیونکہ",
+      "category": "conjunction",
+      "extra": "91.6% joined, ں to ن at join",
+      "variant_count": 5,
+      "canonical_count": 49,
+      "status": "ok"
+    },
+    {
+      "variant": "کےدوران",
+      "canonical": "کے دوران",
+      "category": "compound",
+      "extra": "",
+      "variant_count": 0,
+      "canonical_count": 130,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "کےمطابق",
+      "canonical": "کے مطابق",
+      "category": "compound",
+      "extra": "",
+      "variant_count": 1,
+      "canonical_count": 455,
+      "status": "ok"
+    },
+    {
+      "variant": "اکیاون",
+      "canonical": "اکاون",
+      "category": "numeral",
+      "extra": "51, both CLE headwords",
+      "variant_count": 0,
+      "canonical_count": 0,
+      "status": "neither attested"
+    },
+    {
+      "variant": "اگر چہ",
+      "canonical": "اگرچہ",
+      "category": "conjunction",
+      "extra": "98.3% joined",
+      "variant_count": 0,
+      "canonical_count": 29,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "تریسٹھ",
+      "canonical": "ترسٹھ",
+      "category": "numeral",
+      "extra": "63, both CLE headwords",
+      "variant_count": 0,
+      "canonical_count": 0,
+      "status": "neither attested"
+    },
+    {
+      "variant": "چاہیئے",
+      "canonical": "چاہیے",
+      "category": "yeh-hamza",
+      "extra": "reviewer 1 queried this one, see docs/review-round-1.md",
+      "variant_count": 1,
+      "canonical_count": 65,
+      "status": "ok"
+    },
+    {
+      "variant": "چوں کہ",
+      "canonical": "چونکہ",
+      "category": "conjunction",
+      "extra": "95.6% joined, ں to ن at join",
+      "variant_count": 0,
+      "canonical_count": 8,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "کیساتھ",
+      "canonical": "کے ساتھ",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 2,
+      "canonical_count": 214,
+      "status": "ok"
+    },
+    {
+      "variant": "کےبارے",
+      "canonical": "کے بارے",
+      "category": "compound",
+      "extra": "",
+      "variant_count": 0,
+      "canonical_count": 65,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "کےخلاف",
+      "canonical": "کے خلاف",
+      "category": "compound",
+      "extra": "",
+      "variant_count": 0,
+      "canonical_count": 113,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "کےساتھ",
+      "canonical": "کے ساتھ",
+      "category": "compound",
+      "extra": "",
+      "variant_count": 0,
+      "canonical_count": 214,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "اسلئے",
+      "canonical": "اس لیے",
+      "category": "compound",
+      "extra": "",
+      "variant_count": 0,
+      "canonical_count": 42,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "اسلیے",
+      "canonical": "اس لیے",
+      "category": "compound",
+      "extra": "",
+      "variant_count": 0,
+      "canonical_count": 42,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "اسمیں",
+      "canonical": "اس میں",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 0,
+      "canonical_count": 36,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "انمیں",
+      "canonical": "ان میں",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 0,
+      "canonical_count": 25,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "بل کہ",
+      "canonical": "بلکہ",
+      "category": "conjunction",
+      "extra": "99.5% joined",
+      "variant_count": 0,
+      "canonical_count": 67,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "تا کہ",
+      "canonical": "تاکہ",
+      "category": "conjunction",
+      "extra": "97.9% joined",
+      "variant_count": 0,
+      "canonical_count": 37,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "تریپن",
+      "canonical": "ترپن",
+      "category": "numeral",
+      "extra": "53, both CLE headwords",
+      "variant_count": 0,
+      "canonical_count": 0,
+      "status": "neither attested"
+    },
+    {
+      "variant": "تیئیس",
+      "canonical": "تئیس",
+      "category": "numeral",
+      "extra": "23, Rekhta prefers تیئیس, CLE تئیس",
+      "variant_count": 0,
+      "canonical_count": 0,
+      "status": "neither attested"
+    },
+    {
+      "variant": "جب کہ",
+      "canonical": "جبکہ",
+      "category": "conjunction",
+      "extra": "77.9% joined, the weakest of the seven",
+      "variant_count": 4,
+      "canonical_count": 200,
+      "status": "ok"
+    },
+    {
+      "variant": "جسمیں",
+      "canonical": "جس میں",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 0,
+      "canonical_count": 58,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "دیجئے",
+      "canonical": "دیجیے",
+      "category": "yeh-hamza",
+      "extra": "prescription uniform, usage split",
+      "variant_count": 0,
+      "canonical_count": 1,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "لیجئے",
+      "canonical": "لیجیے",
+      "category": "yeh-hamza",
+      "extra": "prescription uniform, usage split",
+      "variant_count": 0,
+      "canonical_count": 0,
+      "status": "neither attested"
+    },
+    {
+      "variant": "چاہئے",
+      "canonical": "چاہیے",
+      "category": "yeh-hamza",
+      "extra": "Rekhta headword is چاہیے; reviewer 1 confirmed",
+      "variant_count": 0,
+      "canonical_count": 65,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "چھیتر",
+      "canonical": "چھہتر",
+      "category": "numeral",
+      "extra": "76, both CLE headwords",
+      "variant_count": 0,
+      "canonical_count": 0,
+      "status": "neither attested"
+    },
+    {
+      "variant": "کیجئے",
+      "canonical": "کیجیے",
+      "category": "yeh-hamza",
+      "extra": "prescription uniform, usage split",
+      "variant_count": 0,
+      "canonical_count": 0,
+      "status": "neither attested"
+    },
+    {
+      "variant": "کیطرح",
+      "canonical": "کی طرح",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 0,
+      "canonical_count": 6,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "کیلئے",
+      "canonical": "کے لیے",
+      "category": "compound",
+      "extra": "کے لیے 142,549 on ur.wikipedia",
+      "variant_count": 33,
+      "canonical_count": 545,
+      "status": "ok"
+    },
+    {
+      "variant": "کیلیے",
+      "canonical": "کے لیے",
+      "category": "compound",
+      "extra": "",
+      "variant_count": 14,
+      "canonical_count": 545,
+      "status": "ok"
+    },
+    {
+      "variant": "کیوجہ",
+      "canonical": "کی وجہ",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 0,
+      "canonical_count": 41,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "کےبعد",
+      "canonical": "کے بعد",
+      "category": "compound",
+      "extra": "",
+      "variant_count": 0,
+      "canonical_count": 218,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "کےلئے",
+      "canonical": "کے لیے",
+      "category": "compound",
+      "extra": "",
+      "variant_count": 0,
+      "canonical_count": 545,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "کےلیے",
+      "canonical": "کے لیے",
+      "category": "compound",
+      "extra": "missing space only",
+      "variant_count": 13,
+      "canonical_count": 545,
+      "status": "ok"
+    },
+    {
+      "variant": "اسسے",
+      "canonical": "اس سے",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 0,
+      "canonical_count": 55,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "اسنے",
+      "canonical": "اس نے",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 0,
+      "canonical_count": 10,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "اسپر",
+      "canonical": "اس پر",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 0,
+      "canonical_count": 20,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "اسکا",
+      "canonical": "اس کا",
+      "category": "postposition",
+      "extra": "78,698 spaced vs 12 joined; corpus-verified",
+      "variant_count": 0,
+      "canonical_count": 41,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "اسکو",
+      "canonical": "اس کو",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 0,
+      "canonical_count": 9,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "اسکی",
+      "canonical": "اس کی",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 0,
+      "canonical_count": 44,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "اسکے",
+      "canonical": "اس کے",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 1,
+      "canonical_count": 125,
+      "status": "ok"
+    },
+    {
+      "variant": "انسے",
+      "canonical": "ان سے",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 0,
+      "canonical_count": 19,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "انکا",
+      "canonical": "ان کا",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 0,
+      "canonical_count": 113,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "انکو",
+      "canonical": "ان کو",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 1,
+      "canonical_count": 8,
+      "status": "ok"
+    },
+    {
+      "variant": "انکی",
+      "canonical": "ان کی",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 0,
+      "canonical_count": 128,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "انکے",
+      "canonical": "ان کے",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 1,
+      "canonical_count": 211,
+      "status": "ok"
+    },
+    {
+      "variant": "جسسے",
+      "canonical": "جس سے",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 0,
+      "canonical_count": 29,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "جسکا",
+      "canonical": "جس کا",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 0,
+      "canonical_count": 11,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "جسکو",
+      "canonical": "جس کو",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 0,
+      "canonical_count": 0,
+      "status": "neither attested"
+    },
+    {
+      "variant": "جسکی",
+      "canonical": "جس کی",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 0,
+      "canonical_count": 19,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "جسکے",
+      "canonical": "جس کے",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 1,
+      "canonical_count": 64,
+      "status": "ok"
+    },
+    {
+      "variant": "جنکا",
+      "canonical": "جن کا",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 0,
+      "canonical_count": 9,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "جنکو",
+      "canonical": "جن کو",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 0,
+      "canonical_count": 1,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "جنکی",
+      "canonical": "جن کی",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 0,
+      "canonical_count": 9,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "جنکے",
+      "canonical": "جن کے",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 0,
+      "canonical_count": 14,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "لیکر",
+      "canonical": "لے کر",
+      "category": "postposition",
+      "extra": "promoted 2026-08, corpus-verified",
+      "variant_count": 1,
+      "canonical_count": 10,
+      "status": "ok"
+    },
+    {
+      "variant": "لئے",
+      "canonical": "لیے",
+      "category": "yeh-hamza",
+      "extra": "covers کے لئے and اس لئے in one rule",
+      "variant_count": 5,
+      "canonical_count": 627,
+      "status": "ok"
+    },
+    {
+      "variant": "چھے",
+      "canonical": "چھ",
+      "category": "numeral",
+      "extra": "6, both CLE headwords",
+      "variant_count": 1,
+      "canonical_count": 34,
+      "status": "ok"
+    }
+  ],
+  "candidates": [
+    {
+      "variant": "کسکو",
+      "canonical": "کس کو",
+      "category": "postposition",
+      "extra": "risky",
+      "variant_count": 0,
+      "canonical_count": 0,
+      "status": "neither attested"
+    },
+    {
+      "variant": "کسکا",
+      "canonical": "کس کا",
+      "category": "postposition",
+      "extra": "unmeasured",
+      "variant_count": 0,
+      "canonical_count": 1,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "کسکی",
+      "canonical": "کس کی",
+      "category": "postposition",
+      "extra": "unmeasured",
+      "variant_count": 0,
+      "canonical_count": 0,
+      "status": "neither attested"
+    },
+    {
+      "variant": "کسکے",
+      "canonical": "کس کے",
+      "category": "postposition",
+      "extra": "unmeasured",
+      "variant_count": 0,
+      "canonical_count": 0,
+      "status": "neither attested"
+    },
+    {
+      "variant": "ہو گا",
+      "canonical": "ہوگا",
+      "category": "compound",
+      "extra": "needs policy",
+      "variant_count": 28,
+      "canonical_count": 82,
+      "status": "ok"
+    },
+    {
+      "variant": "جائیگا",
+      "canonical": "جائے گا",
+      "category": "compound",
+      "extra": "direction fixed",
+      "variant_count": 1,
+      "canonical_count": 91,
+      "status": "ok"
+    },
+    {
+      "variant": "ٹیلیفون",
+      "canonical": "ٹیلی فون",
+      "category": "compound",
+      "extra": "medium",
+      "variant_count": 2,
+      "canonical_count": 1,
+      "status": "MINORITY CANONICAL"
+    },
+    {
+      "variant": "سرمایہکاری",
+      "canonical": "سرمایہ کاری",
+      "category": "compound",
+      "extra": "medium",
+      "variant_count": 0,
+      "canonical_count": 44,
+      "status": "variant unattested"
+    },
+    {
+      "variant": "مزے دار",
+      "canonical": "مزیدار",
+      "category": "compound",
+      "extra": "low",
+      "variant_count": 0,
+      "canonical_count": 0,
+      "status": "neither attested"
+    },
+    {
+      "variant": "عبداللہ",
+      "canonical": "عبد اللہ",
+      "category": "compound",
+      "extra": "do not enable",
+      "variant_count": 9,
+      "canonical_count": 0,
+      "status": "CANONICAL UNATTESTED"
+    },
+    {
+      "variant": "وزیراعظم",
+      "canonical": "وزیر اعظم",
+      "category": "compound",
+      "extra": "do not enable",
+      "variant_count": 64,
+      "canonical_count": 42,
+      "status": "MINORITY CANONICAL"
+    }
+  ]
+}

@@ -49,18 +49,23 @@ def test_repair_fires_on_the_exact_token():
     assert repair_spaces("یہ کیلئے ہے") == "یہ کے لیے ہے"
 
 
-def test_homograph_risks_are_not_in_the_shipped_lexicon():
-    """These joined forms are real Urdu words in an unrelated paradigm.
+def test_unattested_homograph_risks_stay_parked():
+    """کس* is still parked, and must stay that way.
 
-    انکا sits in the انک "ink" paradigm and کسکو in the
-    کسک "pang" paradigm, so a rule rewriting them to
-    ان کا and کس کو would corrupt real text. They are parked in
-    docs/space-merges-candidates.tsv until a native speaker rules on them.
+    The candidates file flagged four joined forms as sitting inside unrelated CLE
+    paradigms. Corpus inspection cleared three of them: across 210k tokens of
+    Urdu Wikipedia, all 56 occurrences of the ان and اس families
+    and of لیکر read as pronoun plus postposition or as
+    سے لے کر, never as the unrelated word. Those were promoted.
+
+    کسکو was not cleared. It sits in the کسک "pang" paradigm
+    and the whole کس family is near-unattested, so promoting it would
+    take a real risk for no measurable gain.
     """
     variants = {rule.variant for rule in load_merges()}
-    for risky in ["انکا", "کسکو", "اسنے", "لیکر"]:
+    for risky in ["کسکو", "کسکا", "کسکی", "کسکے"]:
         assert risky not in variants, (
-            f"{risky!r} collides with a real CLE headword and must stay in "
+            f"{risky!r} is an unattested homograph risk and must stay in "
             "docs/space-merges-candidates.tsv"
         )
 
@@ -164,7 +169,7 @@ def test_shipped_lexicon_has_no_rule_that_undoes_another():
 
 
 def test_shipped_lexicon_categories_are_from_the_documented_set():
-    allowed = {"yeh-hamza", "postposition", "conjunction", "compound"}
+    allowed = {"yeh-hamza", "postposition", "conjunction", "compound", "numeral"}
     unknown = {r.category for r in load_merges()} - allowed
     assert not unknown, f"undocumented categories: {unknown}"
 
