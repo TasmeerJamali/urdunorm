@@ -107,6 +107,13 @@ which would weight a three-word clip like a thirty-word one.
 The space-repair lexicon and the number tables have not been signed off by a
 native speaker, so `numbers_to_words` ships off in every mode.
 
+Even a correctly spelled number can hide a word error. In `یہاں بہتر اساتذہ ہیں`,
+[`بہتر`](https://www.rekhta.org/urdudictionary?keyword=%D8%A8%DB%81%D8%AA%D8%B1)
+can mean “better” (*behtar*) or “seventy-two” (*bahattar*). Against
+`یہاں 72 اساتذہ ہیں`, `eval` counts one substitution in four words (25% WER).
+With `numbers_to_words=True`, both texts match (0% WER), even if the speaker
+said “better teachers”.
+
 ## Citing
 
 ```bibtex

@@ -53,6 +53,16 @@ def test_protocol_override_for_ablations():
     assert wer("کے لیے", "کیلئے", mode="eval") == 0.0
 
 
+def test_spelling_out_72_can_hide_a_word_error():
+    """بہتر can mean 'better' (behtar) or 'seventy-two' (bahattar)."""
+    from urdunorm import EVAL
+
+    reference = "یہاں بہتر اساتذہ ہیں"
+    hypothesis = "یہاں 72 اساتذہ ہیں"
+    assert wer(reference, hypothesis) == 0.25
+    assert wer(reference, hypothesis, protocol=EVAL.with_(numbers_to_words=True)) == 0.0
+
+
 # --------------------------------------------------------------------------------
 # Counting
 # --------------------------------------------------------------------------------
